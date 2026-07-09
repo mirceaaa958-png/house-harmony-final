@@ -1,0 +1,282 @@
+﻿{% extends "base.html" %}
+{% block title %}House Harmony — Rankings{% endblock %}
+
+{% block extra_style %}
+.podium-avatar { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; border:3px solid transparent; position:relative; flex-shrink:0; }
+.rank-row { display:flex; align-items:center; gap:14px; padding:14px 20px; border-bottom:0.5px solid #F2F2F7; transition:background 0.12s; cursor:pointer; }
+.rank-row:last-child { border-bottom:none; }
+.rank-row.me { background:#F0FFF4; }
+.rank-row:hover { background:#FAFAFA; }
+.rank-row.me:hover { background:#E8F5E9; }
+.rank-num { width:28px; text-align:center; font-size:15px; font-weight:700; color:#8E8E93; flex-shrink:0; }
+.rank-num.top1 { color:#F59E0B; }
+.rank-num.top2 { color:#9CA3AF; }
+.rank-num.top3 { color:#B45309; }
+.rank-avatar { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0; }
+.xp-bar-bg { height:5px; background:#F2F2F7; border-radius:99px; flex:1; overflow:hidden; }
+.xp-bar-fill { height:100%; border-radius:99px; }
+.stat-pill { display:flex; flex-direction:column; align-items:center; gap:3px; padding:12px 16px; background:rgba(255,255,255,0.07); border-radius:16px; flex:1; }
+.sheet-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:400; display:none; align-items:flex-end; justify-content:center; }
+.sheet-overlay.open { display:flex; }
+.sheet { background:white; border-radius:28px 28px 0 0; padding:12px 0 0; width:100%; max-width:480px; max-height:80vh; overflow-y:auto; }
+.sheet-handle { width:36px; height:4px; background:#E5E5EA; border-radius:2px; margin:0 auto 20px; }
+@keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.animate-in { animation:slideUp 0.4s cubic-bezier(0.34,1.1,0.64,1) both; }
+{% endblock %}
+
+{% block modals %}
+<div class="sheet-overlay" id="detailSheet" onclick="closeSheet(event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div style="padding:0 24px 36px;" id="sheetContent"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block body %}
+<div class="main-wrapper">
+  <div class="scroll-content" style="padding-top:0;padding-left:16px;padding-right:16px;">
+
+    <!-- HEADER -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 0 20px;">
+      <div>
+        
+        <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.lb_subtitle }}</div>
+        <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ t.lb_title }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="font-size:12px;color:#8E8E93;font-weight:500;" id="headerWeek"></div>
+      </div>
+    </div>
+
+    <!-- TOP 3 PODIUM CARD (DARK) -->
+    {% set top3 = tenants[:3] %}
+    <div style="margin-bottom:14px;">
+      <div class="card-dark" style="padding:28px 20px 24px;">
+        <div style="text-align:center;margin-bottom:24px;">
+          <div style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;">{{ t.lb_top_performers }}</div>
+        </div>
+
+        <!-- PODIUM -->
+        <div style="display:flex;align-items:flex-end;justify-content:center;gap:12px;margin-bottom:20px;">
+
+          <!-- 2nd place -->
+          {% if top3|length >= 2 %}
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;cursor:pointer;" onclick="openSheet(1)">
+            <div class="podium-avatar" style="background:rgba(156,163,175,0.15);color:#9CA3AF;border-color:rgba(156,163,175,0.3);">{{ top3[1].initials }}</div>
+            <div style="text-align:center;">
+              <div style="font-size:13px;font-weight:700;color:white;">{{ top3[1].name.split()[0] }} {{ top3[1].name.split()[-1][0] if top3[1].name.split()|length > 1 else '' }}.</div>
+              <div style="font-size:13px;font-weight:700;color:#9CA3AF;">{{ '+' if top3[1].xp >= 0 else '' }}{{ top3[1].xp }} XP</div>
+            </div>
+            <div style="background:rgba(156,163,175,0.15);border-radius:12px 12px 0 0;width:100%;height:60px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-size:22px;font-weight:800;color:#9CA3AF;">2</span>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- 1st place -->
+          {% if top3|length >= 1 %}
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;cursor:pointer;" onclick="openSheet(0)">
+            <div style="position:relative;">
+              <i class="ti ti-crown" style="font-size:22px;color:#F59E0B;position:absolute;top:-26px;left:50%;transform:translateX(-50%);"></i>
+              <div class="podium-avatar" style="background:rgba(245,158,11,0.15);color:#F59E0B;border-color:rgba(245,158,11,0.4);width:60px;height:60px;font-size:19px;">{{ top3[0].initials }}</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:14px;font-weight:700;color:white;">{{ top3[0].name.split()[0] }} {{ top3[0].name.split()[-1][0] if top3[0].name.split()|length > 1 else '' }}.</div>
+              <div style="font-size:14px;font-weight:800;color:#F59E0B;">{{ '+' if top3[0].xp >= 0 else '' }}{{ top3[0].xp }} XP</div>
+            </div>
+            <div style="background:rgba(245,158,11,0.15);border-radius:12px 12px 0 0;width:100%;height:80px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(245,158,11,0.2);border-bottom:none;">
+              <span style="font-size:26px;font-weight:800;color:#F59E0B;">1</span>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- 3rd place -->
+          {% if top3|length >= 3 %}
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;flex:1;cursor:pointer;" onclick="openSheet(2)">
+            <div class="podium-avatar" style="background:rgba(180,83,9,0.15);color:#D97706;border-color:rgba(180,83,9,0.3);">{{ top3[2].initials }}</div>
+            <div style="text-align:center;">
+              <div style="font-size:13px;font-weight:700;color:white;">{{ top3[2].name.split()[0] }} {{ top3[2].name.split()[-1][0] if top3[2].name.split()|length > 1 else '' }}.</div>
+              <div style="font-size:13px;font-weight:700;color:#D97706;">{{ '+' if top3[2].xp >= 0 else '' }}{{ top3[2].xp }} XP</div>
+            </div>
+            <div style="background:rgba(180,83,9,0.1);border-radius:12px 12px 0 0;width:100%;height:44px;display:flex;align-items:center;justify-content:center;">
+              <span style="font-size:20px;font-weight:800;color:#D97706;">3</span>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- STATS ROW -->
+        <div style="display:flex;gap:8px;">
+          <div class="stat-pill">
+            <i class="ti ti-circle-check" style="font-size:18px;color:#34C759;"></i>
+            <span style="font-size:18px;font-weight:800;color:white;">{{ house_done }}</span>
+            <span style="font-size:11px;color:rgba(255,255,255,0.75);">{{ t.lb_stat_done }}</span>
+          </div>
+          <div class="stat-pill">
+            <i class="ti ti-x" style="font-size:18px;color:#FF3B30;"></i>
+            <span style="font-size:18px;font-weight:800;color:white;">{{ house_missed }}</span>
+            <span style="font-size:11px;color:rgba(255,255,255,0.75);">{{ t.lb_stat_missed }}</span>
+          </div>
+          <div class="stat-pill">
+            <i class="ti ti-message-report" style="font-size:18px;color:#FF9500;"></i>
+            <span style="font-size:18px;font-weight:800;color:white;">{{ house_complaints }}</span>
+            <span style="font-size:11px;color:rgba(255,255,255,0.75);">{{ t.lb_stat_complaints }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FULL RANKINGS LIST -->
+    <div style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.lb_all_housemates }}</div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        {% set _raw_max = (tenants | map(attribute='xp') | map('abs') | list | max) if tenants else 0 %}
+        {% set max_xp = _raw_max if _raw_max > 0 else 1 %}
+        {% for t in tenants %}
+        {% set xp_color = '#34C759' if t.xp > 50 else ('#FF9500' if t.xp > 0 else ('#C7C7CC' if t.xp == 0 else '#FF3B30')) %}
+        <div class="rank-row{{ ' me' if t.is_me else '' }}" onclick="openSheet({{ loop.index0 }})">
+          <div class="rank-num {{ 'top1' if loop.index == 1 else ('top2' if loop.index == 2 else ('top3' if loop.index == 3 else '')) }}">{{ loop.index }}</div>
+          <div class="rank-avatar" style="background:#F2F2F7;color:#636366;">{{ t.initials }}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+              <span style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.name }}</span>
+              {% if t.is_me %}<span style="font-size:10px;font-weight:700;background:#E8F5E9;color:#1B5E20;padding:2px 8px;border-radius:99px;">{{ t.lbl_you }}</span>{% endif %}
+              {% if t.on_vacation %}<span style="font-size:11px;" title="On vacation until {{ t.vacation_until or '?' }}">🏖</span>{% endif %}
+            </div>
+            <div class="xp-bar-bg">
+              <div class="xp-bar-fill" style="width:{{ (t.xp | abs / max_xp * 100) | int }}%;background:{{ xp_color }};"></div>
+            </div>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="font-size:15px;font-weight:800;color:{{ xp_color }};">{{ '+' if t.xp >= 0 else '' }}{{ t.xp }} XP</div>
+            <div style="font-size:11px;color:#8E8E93;margin-top:2px;">{{ t.done }}✓ {{ t.missed }}✗</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- SHAME ZONE (tenants with negative XP) -->
+    {% set shamed = tenants | selectattr('xp', 'lt', 0) | list %}
+    {% if shamed %}
+    <div style="margin-bottom:14px;">
+      <div style="font-size:11px;font-weight:700;color:#FF3B30;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;padding-left:4px;display:flex;align-items:center;gap:6px;">
+        <i class="ti ti-alert-octagon" style="font-size:14px;"></i> {{ t.lb_shame_title }}
+      </div>
+      <div class="card-dark" style="padding:18px 20px;">
+        <div style="font-size:12px;color:rgba(255,255,255,0.82);margin-bottom:16px;">{{ t.lb_shame_desc }}</div>
+        {% for p in shamed %}
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:0.5px solid rgba(255,255,255,0.07);">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,59,48,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#FF6B6B;">{{ p.initials }}</div>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:600;color:white;">{{ p.name }}</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.82);">{{ p.missed }} {{ t.lb_stat_missed }} · {{ p.complaints }} {{ t.lb_stat_complaints }}</div>
+          </div>
+          <div style="font-size:16px;font-weight:800;color:#FF3B30;">{{ p.xp }} XP</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- RECENT ACTIVITY -->
+    {% if activity %}
+    <div style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.lb_activity_title }}</div>
+      <div class="card" style="padding:6px 20px;">
+        {% for a in activity %}
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:0.5px solid #F2F2F7;">
+          <div style="width:36px;height:36px;border-radius:50%;background:#F2F2F7;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#636366;flex-shrink:0;">{{ a.initials }}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:13px;color:#1C1C1E;font-weight:500;">{{ a.name }} <span style="color:#636366;font-weight:400;">{{ a.action }}</span></div>
+            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ a.time }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:{{ a.color }};flex-shrink:0;">
+            <i class="ti {{ a.icon }}" style="font-size:14px;"></i>
+            {{ a.xp }} XP
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PLAYERS = {{ tenants | tojson }};
+const LB_T = {
+  done: "{{ t.lb_detail_done }}",
+  missed: "{{ t.lb_detail_missed }}",
+  complaints: "{{ t.lb_detail_complaints }}",
+  completion_rate: "{{ t.lb_completion_rate }}",
+  this_is_you: "{{ t.lbl_you }} 👋",
+  close: "{{ t.btn_cancel }}",
+  week: "{{ t.lbl_week }}",
+};
+
+function xpColor(xp){ return xp > 50 ? '#34C759' : xp > 0 ? '#FF9500' : '#FF3B30'; }
+
+function openSheet(idx) {
+  const p = PLAYERS[idx];
+  if (!p) return;
+  const total = p.done + p.missed;
+  const rate  = total > 0 ? Math.round(p.done / total * 100) : 0;
+  document.getElementById('sheetContent').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px;">
+      <div style="width:56px;height:56px;border-radius:18px;background:#F2F2F7;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#636366;">${p.initials}</div>
+      <div>
+        <div style="font-size:20px;font-weight:700;color:#1C1C1E;">${p.name}</div>
+        <div style="font-size:14px;font-weight:700;color:${xpColor(p.xp)};">${p.xp >= 0 ? '+' : ''}${p.xp} XP</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:22px;">
+      <div style="background:#F2F2F7;border-radius:14px;padding:14px;text-align:center;">
+        <div style="font-size:22px;font-weight:800;color:#34C759;">${p.done}</div>
+        <div style="font-size:11px;color:#8E8E93;margin-top:3px;">${LB_T.done}</div>
+      </div>
+      <div style="background:#F2F2F7;border-radius:14px;padding:14px;text-align:center;">
+        <div style="font-size:22px;font-weight:800;color:#FF3B30;">${p.missed}</div>
+        <div style="font-size:11px;color:#8E8E93;margin-top:3px;">${LB_T.missed}</div>
+      </div>
+      <div style="background:#F2F2F7;border-radius:14px;padding:14px;text-align:center;">
+        <div style="font-size:22px;font-weight:800;color:#FF9500;">${p.complaints}</div>
+        <div style="font-size:11px;color:#8E8E93;margin-top:3px;">${LB_T.complaints}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:13px;font-weight:600;color:#636366;">${LB_T.completion_rate}</span>
+        <span style="font-size:13px;font-weight:700;color:#1C1C1E;">${rate}%</span>
+      </div>
+      <div style="height:8px;background:#F2F2F7;border-radius:99px;overflow:hidden;">
+        <div style="height:100%;width:${rate}%;background:${rate > 70 ? '#34C759' : rate > 40 ? '#FF9500' : '#FF3B30'};border-radius:99px;"></div>
+      </div>
+    </div>
+    ${p.is_me ? `<div style="background:#E8F5E9;border-radius:14px;padding:14px;margin-bottom:20px;font-size:13px;font-weight:600;color:#1B5E20;text-align:center;">${LB_T.this_is_you}</div>` : ''}
+    <button onclick="closeSheet()" style="width:100%;padding:15px;background:#1C1C1E;color:white;border:none;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;">${LB_T.close}</button>
+  `;
+  document.getElementById('detailSheet').classList.add('open');
+}
+
+function closeSheet(e) {
+  if (!e || e.target === document.getElementById('detailSheet'))
+    document.getElementById('detailSheet').classList.remove('open');
+}
+
+// Week label
+(function() {
+  const now = new Date();
+  const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const wk = Math.ceil((((d - y) / 86400000) + 1) / 7);
+  document.getElementById('headerWeek').textContent = `${LB_T.week} ${wk}`;
+})();
+</script>
+{% endblock %}

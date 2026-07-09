@@ -1,0 +1,104 @@
+﻿{% extends "base.html" %}
+{% block title %}House Harmony — Profile{% endblock %}
+
+{% block body %}
+<div class="main-wrapper">
+  <div class="scroll-content" style="padding-top:0;padding-left:16px;padding-right:16px;">
+
+    <!-- HEADER -->
+    <div style="padding:20px 0 20px;">
+      
+      <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.profile_subtitle }}</div>
+      <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ me.name }}</div>
+    </div>
+
+    <!-- XP CARD DARK -->
+    <div class="card-dark" style="padding:24px;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
+        <div class="avatar" style="width:60px;height:60px;background:rgba(255,255,255,0.1);color:white;font-size:22px;border:2px solid rgba(255,255,255,0.15);">
+          {{ me.name[:2].upper() }}
+        </div>
+        <div>
+          <div style="font-size:20px;font-weight:700;color:white;">{{ me.name }}</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.82);margin-top:3px;">{{ me.email }}</div>
+        </div>
+        <div style="margin-left:auto;">
+          <div style="font-size:28px;font-weight:800;color:{% if me.xp < 0 %}#FF3B30{% else %}#34C759{% endif %};">
+            {{ '+' if me.xp >= 0 else '' }}{{ me.xp }}
+          </div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.82);text-align:right;">XP</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <div style="flex:1;background:rgba(255,255,255,0.07);border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:22px;font-weight:800;color:white;">{{ tasks|selectattr('is_locked')|list|length }}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.82);margin-top:3px;">{{ t.profile_tasks_done }}</div>
+        </div>
+        <div style="flex:1;background:rgba(255,255,255,0.07);border-radius:14px;padding:14px;text-align:center;">
+          <div style="font-size:22px;font-weight:800;color:#FF3B30;">{{ tasks|rejectattr('is_locked')|list|length }}</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.82);margin-top:3px;">{{ t.lbl_pending }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TASK HISTORY -->
+    <div style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.profile_task_history }}</div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        {% for task in tasks %}
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:{% if not loop.last %}0.5px solid #F2F2F7{% else %}none{% endif %};">
+          <div style="width:36px;height:36px;border-radius:10px;background:{% if task.is_locked %}#E8F5E9{% else %}#F2F2F7{% endif %};display:flex;align-items:center;justify-content:center;">
+            <i class="ti {% if task.type == 'trash' %}ti-trash{% else %}ti-sparkles{% endif %}" style="font-size:17px;color:{% if task.is_locked %}#1B5E20{% else %}#8E8E93{% endif %};"></i>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ task.description }}</div>
+            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ task.due_date }}</div>
+          </div>
+          {% if task.is_locked %}
+          <span class="pill pill-green"><i class="ti ti-check" style="font-size:11px;"></i> {{ t.lbl_done }}</span>
+          {% else %}
+          <span class="pill pill-muted">{{ t.lbl_pending }}</span>
+          {% endif %}
+        </div>
+        {% else %}
+        <div style="padding:32px;text-align:center;color:#8E8E93;font-size:14px;">{{ t.profile_no_tasks }}</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- GDPR ACTIONS -->
+    <div style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.profile_gdpr }}</div>
+      <div class="card" style="padding:6px 0;overflow:hidden;">
+        <a href="/gdpr/export" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;text-decoration:none;">
+          <i class="ti ti-download" style="font-size:20px;color:#1C1C1E;"></i>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.profile_export }}</div>
+            <div style="font-size:12px;color:#8E8E93;">{{ t.profile_export_desc }}</div>
+          </div>
+          <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+        </a>
+        <button onclick="deleteMyAccount()" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 20px;border:none;background:none;cursor:pointer;text-align:left;">
+          <i class="ti ti-trash" style="font-size:20px;color:#FF3B30;"></i>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:600;color:#FF3B30;">{{ t.profile_delete }}</div>
+            <div style="font-size:12px;color:#8E8E93;">{{ t.profile_delete_desc }}</div>
+          </div>
+          <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- LOGOUT -->
+    <a href="/logout" style="display:block;text-align:center;padding:16px;font-size:15px;font-weight:600;color:#8E8E93;text-decoration:none;margin-bottom:14px;">
+      {{ t.nav_signout }}
+    </a>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/app.js"></script>
+{% endblock %}

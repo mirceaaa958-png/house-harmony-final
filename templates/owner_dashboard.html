@@ -1,0 +1,81 @@
+{% extends "owner_base.html" %}
+{% block title %}Owner Console — Casele mele{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Acasă</h1>
+  <p>Ce se întâmplă în casele tale, dintr-o privire.</p>
+</div>
+
+<!-- NECESITA ATENTIA TA (interactiv — date exemplu) -->
+<div class="sec-head"><span class="sec-title">Necesită atenția ta</span></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:30px;">
+  <a href="/owner/rents" class="row-card flex" style="margin:0;text-decoration:none;cursor:pointer;">
+    <div class="avatar-s" style="background:rgba(255,69,58,0.15);color:var(--red);"><i class="ti ti-cash"></i></div>
+    <div style="flex:1;">
+      <div style="font-weight:700;font-size:14px;">1 chirie restantă</div>
+      <div class="muted">Andrei V. · €150 · Iulie</div>
+    </div>
+    <i class="ti ti-chevron-right" style="color:var(--text-3);"></i>
+  </a>
+  <a href="/owner/house/{{ houses[0].id if houses else 1 }}" class="row-card flex" style="margin:0;text-decoration:none;cursor:pointer;">
+    <div class="avatar-s" style="background:rgba(94,92,230,0.18);color:#7d7bff;"><i class="ti ti-user-plus"></i></div>
+    <div style="flex:1;">
+      <div style="font-weight:700;font-size:14px;">2 cereri de intrare</div>
+      <div class="muted">Ioana M. și George D. așteaptă aprobare</div>
+    </div>
+    <i class="ti ti-chevron-right" style="color:var(--text-3);"></i>
+  </a>
+  <a href="/owner/contracts" class="row-card flex" style="margin:0;text-decoration:none;cursor:pointer;">
+    <div class="avatar-s" style="background:rgba(255,159,10,0.15);color:var(--orange);"><i class="ti ti-file-text"></i></div>
+    <div style="flex:1;">
+      <div style="font-weight:700;font-size:14px;">1 contract expiră curând</div>
+      <div class="muted">Carolina P. · în 16 zile</div>
+    </div>
+    <i class="ti ti-chevron-right" style="color:var(--text-3);"></i>
+  </a>
+  <a href="/owner/maintenance" class="row-card flex" style="margin:0;text-decoration:none;cursor:pointer;">
+    <div class="avatar-s" style="background:rgba(255,69,58,0.15);color:var(--red);"><i class="ti ti-tool"></i></div>
+    <div style="flex:1;">
+      <div style="font-weight:700;font-size:14px;">1 sesizare deschisă</div>
+      <div class="muted">Boilerul nu pornește · €120 estimat</div>
+    </div>
+    <i class="ti ti-chevron-right" style="color:var(--text-3);"></i>
+  </a>
+</div>
+
+<div class="sec-head"><span class="sec-title">Casele mele</span></div>
+
+<div class="house-grid">
+  {% for h in houses %}
+  <a href="/owner/house/{{ h.id }}" class="house-card">
+    <div class="hc-top">
+      <div class="hc-icon"><i class="ti ti-home"></i></div>
+      <div style="min-width:0;">
+        <div class="hc-name">{{ h.name }}</div>
+        <div class="hc-addr">{{ h.address or '—' }}</div>
+      </div>
+    </div>
+    <div class="hc-stats">
+      <div class="hc-stat">
+        <div class="hc-num">{{ h.tenants }}</div>
+        <div class="hc-lbl">Chiriași</div>
+      </div>
+      <div class="hc-stat">
+        <div class="hc-num">{{ h.rate }}%</div>
+        <div class="hc-lbl">Completare</div>
+      </div>
+      <div class="hc-stat">
+        <div class="hc-num" style="color:{% if h.complaints %}var(--red){% else %}var(--accent){% endif %};">{{ h.complaints }}</div>
+        <div class="hc-lbl">Reclamații</div>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+
+  <button class="house-card add-card" onclick="addHouse()">
+    <i class="ti ti-plus"></i>
+    <span>Adaugă o casă nouă</span>
+  </button>
+</div>
+{% endblock %}

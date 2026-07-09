@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}House Harmony — Report a problem{% endblock %}
+
+{% block extra_style %}
+.cat-btn { display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:14px; border:1.5px solid var(--border); background:none; cursor:pointer; font-family:inherit; text-align:left; width:100%; transition:border-color 0.15s, background 0.15s; margin-bottom:8px; }
+.cat-btn:hover { background:var(--hover-bg); }
+.cat-btn.selected { border-color:var(--text); background:var(--hover-bg); }
+.cat-btn .cat-icon { width:38px; height:38px; border-radius:11px; background:var(--hover-bg); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.cat-btn .cat-icon i { font-size:18px; color:var(--text-2); }
+.cat-btn.selected .cat-icon i { color:var(--text); }
+.cat-label { font-size:14px; font-weight:500; color:var(--text); flex:1; }
+.cat-check { width:22px; height:22px; border-radius:50%; background:var(--text); display:flex; align-items:center; justify-content:center; flex-shrink:0; opacity:0; transition:opacity 0.15s; }
+.cat-btn.selected .cat-check { opacity:1; }
+{% endblock %}
+
+{% block body %}
+<div class="main-wrapper">
+  <div class="scroll-content" style="padding-left:16px;padding-right:16px;padding-top:0;">
+
+    <!-- HEADER -->
+    <div style="padding:20px 0 24px;">
+      <a href="/dashboard" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-3);text-decoration:none;margin-bottom:16px;">
+        <i class="ti ti-arrow-left" style="font-size:16px;"></i> Back
+      </a>
+      <div style="font-size:26px;font-weight:700;color:var(--text);letter-spacing:-0.5px;">Report a problem</div>
+      <div style="font-size:14px;color:var(--text-3);margin-top:4px;">We'll look into it as soon as possible.</div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:12px;padding-left:2px;">Select a category</div>
+
+    {% set cats = [
+      ('ti-rotate-clockwise', 'Cleaning rotation is wrong',      'The zones or order assigned to me seem incorrect.'),
+      ('ti-trash',            'Trash schedule incorrect',         'My trash duty date or frequency seems off.'),
+      ('ti-camera',           'Photo upload not working',         'I cannot upload or attach a photo to my task.'),
+      ('ti-lock-open',        'Login / access problem',           'I cannot log in or access my account.'),
+      ('ti-star',             'XP score seems incorrect',         'My points don\'t match the tasks I completed.'),
+      ('ti-mail',             'Email notifications not arriving', 'I\'m not receiving reminders or alerts by email.'),
+      ('ti-device-mobile',    'App is slow or crashing',          'Pages load slowly or something breaks unexpectedly.'),
+      ('ti-edit',             'Other',                            'Something else not listed above.')
+    ] %}
+
+    <div id="catList">
+      {% for icon, label, hint in cats %}
+      <button class="cat-btn" data-cat="{{ label }}" data-hint="{{ hint }}" onclick="selectCat(this)">
+        <div class="cat-icon"><i class="ti {{ icon }}"></i></div>
+        <div style="flex:1;min-width:0;">
+          <div class="cat-label">{{ label }}</div>
+          <div style="font-size:12px;color:var(--text-3);margin-top:2px;">{{ hint }}</div>
+        </div>
+        <div class="cat-check"><i class="ti ti-check" style="font-size:12px;color:var(--card);"></i></div>
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- DETAILS -->
+    <div style="margin-top:8px;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px;padding-left:2px;">
+        Details <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:12px;">(optional)</span>
+      </div>
+      <textarea id="bugMessage" placeholder="Describe what happened in more detail…"
+        style="width:100%;border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;font-size:14px;font-family:inherit;outline:none;background:var(--input-bg);color:var(--text);resize:none;min-height:110px;line-height:1.6;display:block;"
+        onfocus="this.style.borderColor='var(--text)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+    </div>
+
+    <!-- SUBMIT -->
+    <div style="margin-top:18px;margin-bottom:32px;">
+      <button class="btn-primary" id="submitBtn" onclick="submitReport()" disabled>
+        <i class="ti ti-send" style="font-size:17px;"></i> Send report
+      </button>
+      <div id="successMsg" style="display:none;text-align:center;padding:20px;background:var(--hover-bg);border-radius:14px;margin-top:14px;">
+        <i class="ti ti-circle-check" style="font-size:36px;color:#30D158;display:block;margin-bottom:8px;"></i>
+        <div style="font-size:15px;font-weight:600;color:var(--text);">Report sent — thank you!</div>
+        <div style="font-size:13px;color:var(--text-3);margin-top:4px;">We'll get back to you as soon as possible.</div>
+        <a href="/dashboard" style="display:inline-block;margin-top:14px;font-size:14px;font-weight:600;color:var(--text-3);text-decoration:none;">← Back to dashboard</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let _cat = null;
+
+function selectCat(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  _cat = btn.dataset.cat;
+  document.getElementById('submitBtn').disabled = false;
+}
+
+async function submitReport() {
+  if(!_cat) return;
+  const message = document.getElementById('bugMessage').value.trim();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ti ti-loader" style="font-size:17px;"></i> Sending…';
+
+  const r = await fetch('/report/bug', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({category: _cat, message})
+  });
+  const d = await r.json();
+
+  if(d.ok) {
+    btn.style.display = 'none';
+    document.getElementById('successMsg').style.display = 'block';
+    document.getElementById('catList').style.opacity = '0.4';
+    document.getElementById('catList').style.pointerEvents = 'none';
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ti ti-send" style="font-size:17px;"></i> Send report';
+    showToast('Error — please try again');
+  }
+}
+</script>
+{% endblock %}

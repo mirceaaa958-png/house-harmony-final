@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>House Harmony — Terms of Use</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; margin:0; padding:0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #F2F2F7; min-height: 100vh; padding: 0 0 60px;
+    }
+    .topbar {
+      position: sticky; top: 0;
+      background: rgba(242,242,247,0.88);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 0.5px solid rgba(0,0,0,0.08);
+      padding: 14px 20px; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 15px; font-weight: 600; color: #1C1C1E;
+      text-decoration: none; background: none; border: none; cursor: pointer;
+    }
+    .lang-btn {
+      background: white; border: 0.5px solid #E5E5EA;
+      border-radius: 10px; padding: 6px 12px;
+      font-size: 12px; font-weight: 600; color: #1C1C1E;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+      position: relative;
+    }
+    .lang-dropdown {
+      position: absolute; top: 38px; right: 0;
+      background: white; border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+      overflow: hidden; z-index: 200; min-width: 130px; display: none;
+    }
+    .lang-dropdown.open { display: block; }
+    .lang-opt {
+      display: flex; align-items: center; gap: 8px;
+      padding: 11px 14px; font-size: 13px; cursor: pointer;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .lang-opt:hover { background: #F5F5F7; }
+    .lang-opt.active { font-weight: 600; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 28px 20px; }
+    .hero {
+      background: #1C1C1E; border-radius: 24px;
+      padding: 28px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .hero-icon {
+      width: 52px; height: 52px; border-radius: 16px;
+      background: rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .section-card {
+      background: white; border-radius: 20px;
+      padding: 20px 22px; margin-bottom: 12px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+    .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .section-num {
+      width: 28px; height: 28px; border-radius: 9px;
+      background: #1C1C1E; color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .section-title { font-size: 15px; font-weight: 700; color: #1C1C1E; }
+    .section-body { font-size: 14px; color: #636366; line-height: 1.65; }
+    .section-body ul { margin: 10px 0 0 18px; }
+    .section-body li { margin-bottom: 6px; }
+    .section-body strong { color: #1C1C1E; font-weight: 600; }
+    .rule-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 11px 0; border-bottom: 0.5px solid #F2F2F7;
+    }
+    .rule-row:last-child { border-bottom: none; }
+    .rule-icon-wrap {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .rule-title { font-size: 13px; font-weight: 600; color: #1C1C1E; margin-bottom: 2px; }
+    .rule-desc  { font-size: 12px; color: #8E8E93; line-height: 1.4; }
+    .warn-card {
+      background: #FFEBEE; border-radius: 14px; padding: 14px 16px;
+      display: flex; align-items: flex-start; gap: 10px; margin-top: 8px;
+    }
+    .updated { font-size: 12px; color: #8E8E93; text-align: center; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="javascript:history.back()" class="back-btn">
+    <i class="ti ti-arrow-left" style="font-size:18px;"></i>
+    <span id="backLabel">Back</span>
+  </a>
+  <div style="position:relative;">
+    <button class="lang-btn" onclick="toggleLang()" id="langBtn">
+      <i class="ti ti-world" style="font-size:13px;"></i>
+      <span id="langLabel">EN</span>
+    </button>
+    <div class="lang-dropdown" id="langDropdown">
+      <button class="lang-opt active" onclick="setLang('en')">🇬🇧 English</button>
+      <button class="lang-opt" onclick="setLang('nl')">🇳🇱 Nederlands</button>
+      <button class="lang-opt" onclick="setLang('de')">🇩🇪 Deutsch</button>
+      <button class="lang-opt" onclick="setLang('fr')">🇫🇷 Français</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="hero-icon">
+      <i class="ti ti-file-text" style="font-size:26px;color:white;"></i>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.82);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:5px;" id="heroSub">Terms of Use</div>
+      <div style="font-size:20px;font-weight:700;color:white;letter-spacing:-0.3px;" id="heroTitle">Rules for using House Harmony</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.82);margin-top:4px;">House Harmony · MVP v1.0</div>
+    </div>
+  </div>
+
+  <!-- 1. ACCEPTANCE -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div class="section-title" id="s1title">Acceptance of terms</div>
+    </div>
+    <div class="section-body" id="s1body">
+      By creating an account or accepting an invitation to House Harmony, you agree to these Terms of Use. If you do not agree, please do not use the application.
+    </div>
+  </div>
+
+  <!-- 2. WHAT IS IT -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div class="section-title" id="s2title">What is House Harmony?</div>
+    </div>
+    <div class="section-body" id="s2body">
+      House Harmony is a tool to help people living together manage shared cleaning tasks, trash schedules, and house discipline. It uses a public leaderboard and point system to encourage accountability among housemates.
+    </div>
+  </div>
+
+  <!-- 3. HOUSE RULES (app rules) -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div class="section-title" id="s3title">App rules you must follow</div>
+    </div>
+    <div class="section-body">
+      <div class="rule-row">
+        <div class="rule-icon-wrap" style="background:#E8F5E9;">
+          <i class="ti ti-lock" style="font-size:17px;color:#1B5E20;"></i>
+        </div>
+        <div>
+          <div class="rule-title" id="r1title">Irrevocable task confirmation</div>
+          <div class="rule-desc" id="r1desc">Once you confirm a task as completed, this action cannot be undone. You are responsible for the accuracy of your confirmation.</div>
+        </div>
+      </div>
+      <div class="rule-row">
+        <div class="rule-icon-wrap" style="background:#E3F2FD;">
+          <i class="ti ti-language" style="font-size:17px;color:#0D47A1;"></i>
+        </div>
+        <div>
+          <div class="rule-title" id="r2title">Complaints in English only</div>
+          <div class="rule-desc" id="r2desc">All complaint descriptions must be written in English so that all housemates and administrators can understand them without translation.</div>
+        </div>
+      </div>
+      <div class="rule-row">
+        <div class="rule-icon-wrap" style="background:#FFF3E0;">
+          <i class="ti ti-shield-lock" style="font-size:17px;color:#E65100;"></i>
+        </div>
+        <div>
+          <div class="rule-title" id="r3title">Complaint anonymity</div>
+          <div class="rule-desc" id="r3desc">The complaint system is designed for genuine house issues. Abuse of the anonymous complaint system may result in removal from the house by the admin.</div>
+        </div>
+      </div>
+      <div class="rule-row">
+        <div class="rule-icon-wrap" style="background:#F3E5F5;">
+          <i class="ti ti-user-check" style="font-size:17px;color:#4A148C;"></i>
+        </div>
+        <div>
+          <div class="rule-title" id="r4title">Accurate information</div>
+          <div class="rule-desc" id="r4desc">You must provide accurate personal information when registering or accepting an invitation. False information may result in account removal.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. XP SYSTEM -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div class="section-title" id="s4title">XP point system</div>
+    </div>
+    <div class="section-body" id="s4body">
+      The XP system is designed to encourage fair participation:
+      <ul>
+        <li id="x1"><strong>+10 XP</strong> for completing a task on time</li>
+        <li id="x2"><strong>−20 XP</strong> for missing a deadline (applied automatically)</li>
+        <li id="x3"><strong>−5 XP</strong> for receiving a valid complaint (applied by admin)</li>
+      </ul>
+      <br>Scores are public within the house. Negative scores are visible to all housemates and the admin. This is by design to encourage accountability.
+    </div>
+  </div>
+
+  <!-- 5. ADMIN RIGHTS -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div class="section-title" id="s5title">Admin rights and responsibilities</div>
+    </div>
+    <div class="section-body" id="s5body">
+      The house admin (the person who created the house) has the right to:
+      <ul>
+        <li id="a1">Invite and remove housemates</li>
+        <li id="a2">Validate or dismiss complaints</li>
+        <li id="a3">Configure house settings (cleaning day, photo requirements, etc.)</li>
+        <li id="a4">Apply XP penalties for validated complaints</li>
+      </ul>
+      <br>The admin is responsible for ensuring the app is used fairly and in accordance with these terms.
+    </div>
+  </div>
+
+  <!-- 6. LIMITATION -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <div class="section-title" id="s6title">Limitation of liability</div>
+    </div>
+    <div class="section-body" id="s6body">
+      House Harmony is provided as-is for personal use. We are not responsible for disputes between housemates arising from the use of this application. The app is a tool — human judgment and mutual respect remain essential.
+    </div>
+    <div class="warn-card">
+      <i class="ti ti-alert-triangle" style="font-size:17px;color:#FF3B30;flex-shrink:0;margin-top:1px;"></i>
+      <div style="font-size:13px;color:#B71C1C;line-height:1.5;" id="warnText">
+        This is an MVP (beta) version. Features may change. Data may be reset during development phases.
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. CHANGES -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <div class="section-title" id="s7title">Changes to these terms</div>
+    </div>
+    <div class="section-body" id="s7body">
+      We may update these terms as the application evolves. We will notify all active housemates by email when significant changes are made. Continued use of the app after changes means you accept the updated terms.
+    </div>
+  </div>
+
+  <div class="updated" id="updatedLabel">Last updated: June 2026 · Version 1.0</div>
+</div>
+
+<script>
+const T = {
+  en: {
+    back:'Back', heroSub:'Terms of Use', heroTitle:'Rules for using House Harmony',
+    s1title:'Acceptance of terms', s1body:'By creating an account or accepting an invitation to House Harmony, you agree to these Terms of Use. If you do not agree, please do not use the application.',
+    s2title:'What is House Harmony?', s2body:'House Harmony is a tool to help people living together manage shared cleaning tasks, trash schedules, and house discipline. It uses a public leaderboard and point system to encourage accountability among housemates.',
+    s3title:'App rules you must follow',
+    r1title:'Irrevocable task confirmation', r1desc:'Once you confirm a task as completed, this action cannot be undone. You are responsible for the accuracy of your confirmation.',
+    r2title:'Complaints in English only', r2desc:'All complaint descriptions must be written in English so that all housemates and administrators can understand them without translation.',
+    r3title:'Complaint anonymity', r3desc:'The complaint system is designed for genuine house issues. Abuse of the anonymous complaint system may result in removal from the house by the admin.',
+    r4title:'Accurate information', r4desc:'You must provide accurate personal information when registering or accepting an invitation. False information may result in account removal.',
+    s4title:'XP point system', s4body:'The XP system is designed to encourage fair participation:',
+    x1:'<strong>+10 XP</strong> for completing a task on time', x2:'<strong>−20 XP</strong> for missing a deadline (applied automatically)', x3:'<strong>−5 XP</strong> for receiving a valid complaint (applied by admin)',
+    s5title:'Admin rights and responsibilities', s5body:'The house admin has the right to:',
+    a1:'Invite and remove housemates', a2:'Validate or dismiss complaints', a3:'Configure house settings', a4:'Apply XP penalties for validated complaints',
+    s6title:'Limitation of liability', s6body:'House Harmony is provided as-is for personal use. We are not responsible for disputes between housemates arising from the use of this application.',
+    warnText:'This is an MVP (beta) version. Features may change. Data may be reset during development phases.',
+    s7title:'Changes to these terms', s7body:'We may update these terms as the application evolves. We will notify all active housemates by email when significant changes are made.',
+    updatedLabel:'Last updated: June 2026 · Version 1.0',
+  },
+  nl: {
+    back:'Terug', heroSub:'Gebruiksvoorwaarden', heroTitle:'Regels voor het gebruik van House Harmony',
+    s1title:'Aanvaarding van de voorwaarden', s1body:'Door een account aan te maken of een uitnodiging voor House Harmony te accepteren, gaat u akkoord met deze gebruiksvoorwaarden.',
+    s2title:'Wat is House Harmony?', s2body:'House Harmony is een hulpmiddel voor mensen die samenwonen om schoonmaaktaken, afvalschema\'s en huisdiscipline te beheren.',
+    s3title:'App-regels die u moet volgen',
+    r1title:'Onherroepelijke taakbevestiging', r1desc:'Zodra u een taak als voltooid bevestigt, kan deze actie niet ongedaan worden gemaakt.',
+    r2title:'Klachten alleen in het Engels', r2desc:'Alle klachtbeschrijvingen moeten in het Engels worden geschreven.',
+    r3title:'Anonimiteit van klachten', r3desc:'Het klachtensysteem is bedoeld voor echte huiskwesties. Misbruik kan leiden tot verwijdering.',
+    r4title:'Nauwkeurige informatie', r4desc:'U moet nauwkeurige persoonlijke informatie verstrekken bij registratie.',
+    s4title:'XP-puntensysteem', s4body:'Het XP-systeem is ontworpen om eerlijke deelname te bevorderen:',
+    x1:'<strong>+10 XP</strong> voor het op tijd voltooien van een taak', x2:'<strong>−20 XP</strong> voor het missen van een deadline', x3:'<strong>−5 XP</strong> voor het ontvangen van een geldige klacht',
+    s5title:'Rechten en verantwoordelijkheden van de admin', s5body:'De huisbeheerder heeft het recht om:',
+    a1:'Huisgenoten uit te nodigen en te verwijderen', a2:'Klachten te valideren of af te wijzen', a3:'Huisinstellingen te configureren', a4:'XP-straffen toe te passen',
+    s6title:'Beperking van aansprakelijkheid', s6body:'House Harmony wordt geleverd zoals het is voor persoonlijk gebruik. Wij zijn niet verantwoordelijk voor geschillen tussen huisgenoten.',
+    warnText:'Dit is een MVP (bèta) versie. Functies kunnen veranderen.',
+    s7title:'Wijzigingen in deze voorwaarden', s7body:'We kunnen deze voorwaarden bijwerken naarmate de applicatie evolueert.',
+    updatedLabel:'Laatst bijgewerkt: juni 2026 · Versie 1.0',
+  },
+  de: {
+    back:'Zurück', heroSub:'Nutzungsbedingungen', heroTitle:'Regeln für die Nutzung von House Harmony',
+    s1title:'Annahme der Bedingungen', s1body:'Durch das Erstellen eines Kontos oder das Annehmen einer Einladung zu House Harmony stimmen Sie diesen Nutzungsbedingungen zu.',
+    s2title:'Was ist House Harmony?', s2body:'House Harmony ist ein Werkzeug, das Menschen, die zusammenleben, bei der Verwaltung von Reinigungsaufgaben, Müllplänen und Hauszucht hilft.',
+    s3title:'App-Regeln, die Sie befolgen müssen',
+    r1title:'Unwiderrufliche Aufgabenbestätigung', r1desc:'Sobald Sie eine Aufgabe als erledigt bestätigen, kann diese Aktion nicht rückgängig gemacht werden.',
+    r2title:'Beschwerden nur auf Englisch', r2desc:'Alle Beschwerdebeschreibungen müssen auf Englisch verfasst werden.',
+    r3title:'Anonymität von Beschwerden', r3desc:'Das Beschwerdesystem ist für echte Hausprobleme gedacht. Missbrauch kann zur Entfernung führen.',
+    r4title:'Genaue Informationen', r4desc:'Sie müssen bei der Registrierung genaue persönliche Daten angeben.',
+    s4title:'XP-Punktesystem', s4body:'Das XP-System soll faire Teilnahme fördern:',
+    x1:'<strong>+10 XP</strong> für das rechtzeitige Erledigen einer Aufgabe', x2:'<strong>−20 XP</strong> für das Verpassen einer Deadline', x3:'<strong>−5 XP</strong> für eine gültige Beschwerde',
+    s5title:'Admin-Rechte und -Verantwortlichkeiten', s5body:'Der Hausadmin hat das Recht:',
+    a1:'Mitbewohner einzuladen und zu entfernen', a2:'Beschwerden zu validieren oder abzulehnen', a3:'Hauseinstellungen zu konfigurieren', a4:'XP-Strafen anzuwenden',
+    s6title:'Haftungsbeschränkung', s6body:'House Harmony wird für den persönlichen Gebrauch bereitgestellt. Wir sind nicht verantwortlich für Streitigkeiten zwischen Mitbewohnern.',
+    warnText:'Dies ist eine MVP (Beta)-Version. Funktionen können sich ändern.',
+    s7title:'Änderungen dieser Bedingungen', s7body:'Wir können diese Bedingungen aktualisieren, wenn sich die Anwendung weiterentwickelt.',
+    updatedLabel:'Zuletzt aktualisiert: Juni 2026 · Version 1.0',
+  },
+  fr: {
+    back:'Retour', heroSub:'Conditions d\'utilisation', heroTitle:'Règles d\'utilisation de House Harmony',
+    s1title:'Acceptation des conditions', s1body:'En créant un compte ou en acceptant une invitation à House Harmony, vous acceptez ces conditions d\'utilisation.',
+    s2title:'Qu\'est-ce que House Harmony?', s2body:'House Harmony est un outil pour aider les personnes vivant ensemble à gérer les tâches de nettoyage, les calendriers de poubelles et la discipline de la maison.',
+    s3title:'Règles de l\'app à respecter',
+    r1title:'Confirmation de tâche irrévocable', r1desc:'Une fois que vous confirmez une tâche comme terminée, cette action ne peut pas être annulée.',
+    r2title:'Plaintes en anglais uniquement', r2desc:'Toutes les descriptions de plaintes doivent être rédigées en anglais.',
+    r3title:'Anonymat des plaintes', r3desc:'Le système de plaintes est conçu pour de vrais problèmes de maison. L\'abus peut entraîner la suppression.',
+    r4title:'Informations exactes', r4desc:'Vous devez fournir des informations personnelles exactes lors de l\'inscription.',
+    s4title:'Système de points XP', s4body:'Le système XP est conçu pour encourager une participation équitable:',
+    x1:'<strong>+10 XP</strong> pour avoir accompli une tâche à temps', x2:'<strong>−20 XP</strong> pour avoir manqué une échéance', x3:'<strong>−5 XP</strong> pour avoir reçu une plainte valide',
+    s5title:'Droits et responsabilités de l\'admin', s5body:'L\'admin de la maison a le droit de:',
+    a1:'Inviter et supprimer des colocataires', a2:'Valider ou rejeter des plaintes', a3:'Configurer les paramètres de la maison', a4:'Appliquer des pénalités XP',
+    s6title:'Limitation de responsabilité', s6body:'House Harmony est fourni tel quel pour usage personnel. Nous ne sommes pas responsables des litiges entre colocataires.',
+    warnText:'Il s\'agit d\'une version MVP (bêta). Les fonctionnalités peuvent changer.',
+    s7title:'Modifications des présentes conditions', s7body:'Nous pouvons mettre à jour ces conditions au fur et à mesure que l\'application évolue.',
+    updatedLabel:'Dernière mise à jour: juin 2026 · Version 1.0',
+  },
+};
+
+let lang = localStorage.getItem('hh_lang') || 'en';
+
+function applyLang() {
+  const t = T[lang] || T.en;
+  Object.keys(t).forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.innerHTML = t[k];
+  });
+  document.getElementById('langLabel').textContent = lang.toUpperCase();
+}
+
+function setLang(l) {
+  lang = l; localStorage.setItem('hh_lang', l);
+  applyLang(); document.getElementById('langDropdown').classList.remove('open');
+}
+function toggleLang() { document.getElementById('langDropdown').classList.toggle('open'); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#langBtn') && !e.target.closest('#langDropdown'))
+    document.getElementById('langDropdown').classList.remove('open');
+});
+
+applyLang();
+</script>
+</body>
+</html>

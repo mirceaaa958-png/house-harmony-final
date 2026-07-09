@@ -1,0 +1,42 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Reguli{% endblock %}
+
+{% block content %}
+{{ hm.house_subheader(house, house.id, 'rules', 'Reguli casă') }}
+
+<div class="sec-head"><span class="sec-title">Reguli casă</span></div>
+<div id="rulesList">
+  {% for r in rules %}
+  <div class="row-card flex" style="justify-content:space-between;" id="rule-{{ r.id }}">
+    <div class="flex"><div class="avatar" style="width:30px;height:30px;font-size:12px;background:#fff;color:#000;">{{ loop.index }}</div><span>{{ r.body }}</span></div>
+    <button class="icon-btn" onclick="deleteRule({{ r.id }})" style="color:var(--red);"><i class="ti ti-trash"></i></button>
+  </div>
+  {% else %}
+  <div class="muted" style="padding:16px;">Nicio regulă încă.</div>
+  {% endfor %}
+</div>
+<div class="flex" style="margin-top:6px;"><input class="inp" id="newRuleInput" placeholder="Adaugă o regulă nouă…"><button class="btn btn-primary" onclick="addRule()">Adaugă</button></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function addRule(){
+    const inp = document.getElementById('newRuleInput');
+    const body = inp.value.trim(); if(!body) return;
+    const r = await fetch('/owner/rules/add', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ body })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload(); else alert('Eroare la adăugare.');
+  }
+  async function deleteRule(id){
+    if(!confirm('Ștergi această regulă?')) return;
+    const r = await fetch('/owner/rules/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id })
+    });
+    const d = await r.json();
+    if(d.ok) document.getElementById('rule-' + id)?.remove(); else alert('Eroare.');
+  }
+</script>
+{% endblock %}

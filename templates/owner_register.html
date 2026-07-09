@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>House Harmony — Owner</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #F7F7F8; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      background: white; border: 1px solid #E6E6E9; border-radius: 16px;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+      padding: 36px 28px; width: 100%; max-width: 400px;
+    }
+    .brand-tag {
+      font-size: 9px; font-weight: 700; color: #F6821F; background: #FCEBD9;
+      border-radius: 5px; padding: 3px 7px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .input-group { margin-bottom: 14px; }
+    .input-label {
+      font-size: 11px; font-weight: 700; color: #63636B; text-transform: uppercase;
+      letter-spacing: 0.06em; display: block; margin-bottom: 7px;
+    }
+    .input-field {
+      width: 100%; border: 1.5px solid #D6D6DB; border-radius: 10px; padding: 12px 14px;
+      font-size: 15px; font-family: inherit; outline: none; background: #FAFAFA; color: #1D1D1F;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .input-field:focus { border-color: #F6821F; background: white; }
+    .input-wrap { position: relative; }
+    .input-wrap .input-field { padding-right: 44px; }
+    .toggle-pw { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: #63636B; font-size: 18px; padding: 0; }
+    .btn-primary {
+      width: 100%; padding: 14px; background: #F6821F; color: white; border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { background: #D96E12; }
+    .error-box {
+      background: #FDECEA; border: 1px solid #F5C6C2; border-radius: 10px; padding: 12px 14px;
+      font-size: 13px; color: #B3261E; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+    }
+    .privacy-note { font-size: 12px; color: #63636B; text-align: center; margin-top: 20px; line-height: 1.5; }
+    .privacy-note a { color: #1D1D1F; text-decoration: underline; }
+    .back-link { display:block; text-align:center; font-size:13px; color:#63636B; margin-top:18px; text-decoration:none; }
+    .back-link:hover { color:#1D1D1F; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:28px;">
+    <svg width="44" height="44" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="8" width="34" height="34" rx="10" fill="#1D1D1F"/>
+      <rect x="16" y="16" width="34" height="34" rx="10" fill="#1D1D1F" opacity="0.22"/>
+      <circle cx="43" cy="9" r="6" fill="#F6821F"/>
+    </svg>
+    <div style="text-align:left;">
+      <div style="font-size:19px;font-weight:700;color:#1D1D1F;letter-spacing:-0.3px;line-height:1.1;">House Harmony</div>
+      <span class="brand-tag">Owner</span>
+    </div>
+  </div>
+
+  {% if error %}
+  <div class="error-box"><i class="ti ti-alert-circle" style="font-size:16px;flex-shrink:0;"></i>{{ error }}</div>
+  {% endif %}
+
+  <form method="POST" action="/owner/register">
+    <div class="input-group">
+      <label class="input-label">Numele tău</label>
+      <input class="input-field" type="text" name="name" placeholder="Ion Popescu" required autocomplete="name" />
+    </div>
+    <div class="input-group">
+      <label class="input-label">Email</label>
+      <input class="input-field" type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+    </div>
+    <div class="input-group">
+      <label class="input-label">Numele casei</label>
+      <input class="input-field" type="text" name="house_name" placeholder="Str. Principală 14" required />
+    </div>
+    <div class="input-group">
+      <label class="input-label">Parolă</label>
+      <div class="input-wrap">
+        <input class="input-field" type="password" name="password" id="regPw" placeholder="••••••••" required autocomplete="new-password" />
+        <button type="button" class="toggle-pw" onclick="togglePw()"><i class="ti ti-eye" id="pwIcon"></i></button>
+      </div>
+    </div>
+    <button type="submit" class="btn-primary">
+      <i class="ti ti-home-plus" style="font-size:17px;"></i>
+      Creează casa &amp; contul
+    </button>
+  </form>
+
+  <div class="privacy-note">
+    Prin crearea unui cont ești de acord cu
+    <a href="/privacy" target="_blank">Politica de confidențialitate</a> și
+    <a href="/terms" target="_blank">Termenii de utilizare</a>.
+  </div>
+
+  <a href="/login" class="back-link"><i class="ti ti-arrow-left"></i> Ești chiriaș? Intră aici</a>
+</div>
+
+<script>
+function togglePw() {
+  const input = document.getElementById('regPw');
+  const icon  = document.getElementById('pwIcon');
+  const isText = input.type === 'text';
+  input.type = isText ? 'password' : 'text';
+  icon.className = isText ? 'ti ti-eye' : 'ti ti-eye-off';
+}
+</script>
+</body>
+</html>

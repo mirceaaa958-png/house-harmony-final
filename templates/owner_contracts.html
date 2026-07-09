@@ -1,0 +1,78 @@
+{% extends "owner_base.html" %}
+{% block title %}Owner — Contracte{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chip{padding:7px 14px;border-radius:99px;border:1.5px solid var(--border-2);background:none;color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .addform{display:none;background:var(--card);border:0.5px solid var(--border-2);border-radius:14px;padding:16px;margin-bottom:18px;}
+  .addform.open{display:block;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+  <div>
+    <h1>Contracte</h1>
+    <p>Date de început/sfârșit + alerte când expiră.</p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('addC').classList.toggle('open')"><i class="ti ti-plus"></i> Adaugă contract</button>
+</div>
+
+<!-- FORMULAR (interactiv) -->
+<div class="addform" id="addC">
+  <div class="sec-title" style="margin-bottom:12px;">Contract nou</div>
+  <div class="flex" style="flex-wrap:wrap;">
+    <select class="inp" style="min-width:180px;"><option>Alege chiriașul…</option><option>mircea Andrei Ionuț</option><option>Carolina Popa</option><option>Andrei Vasile</option></select>
+    <input class="inp" type="date" title="Data început">
+    <input class="inp" type="date" title="Data sfârșit">
+    <input class="inp" type="number" placeholder="Chirie €/lună" style="width:130px;">
+    <button class="btn btn-primary" onclick="soon()">Salvează</button>
+  </div>
+</div>
+
+<!-- FILTRE (interactive) -->
+<div class="flex" style="gap:8px;margin-bottom:18px;">
+  <button class="chip on" onclick="filterC(this,'all')">Toate</button>
+  <button class="chip" onclick="filterC(this,'active')">Active</button>
+  <button class="chip" onclick="filterC(this,'expiring')">Expiră curând</button>
+  <button class="chip" onclick="filterC(this,'expired')">Expirate</button>
+</div>
+
+{# date exemplu #}
+{% for nm, ini, s, e, amt, st in [
+   ('mircea Andrei Ionuț','MI','2026-01-01','2026-12-31',150,'active'),
+   ('Carolina Popa','CP','2026-03-15','2026-07-20',150,'expiring'),
+   ('Andrei Vasile','AV','2025-06-01','2026-06-01',150,'expired')] %}
+<div class="row-card flex c-row" data-st="{{ st }}" style="justify-content:space-between;">
+  <div class="flex">
+    <div class="avatar-s">{{ ini }}</div>
+    <div>
+      <div style="font-weight:700;">{{ nm }}</div>
+      <div class="muted"><i class="ti ti-calendar"></i> {{ s }} → {{ e }} &nbsp;·&nbsp; €{{ amt }}/lună</div>
+    </div>
+  </div>
+  <div class="flex">
+    {% if st == 'active' %}<span class="badge b-green">Activ</span>
+    {% elif st == 'expiring' %}<span class="badge b-orange"><i class="ti ti-alert-triangle"></i> Expiră în 16 zile</span>
+    {% else %}<span class="badge b-red">Expirat</span>{% endif %}
+    <button class="btn btn-ghost btn-sm" onclick="soon()"><i class="ti ti-pencil"></i></button>
+    <button class="btn btn-danger btn-sm" onclick="soon()"><i class="ti ti-trash"></i></button>
+  </div>
+</div>
+{% endfor %}
+
+<div class="muted" style="margin-top:18px;"><i class="ti ti-info-circle"></i> Interactiv cu date exemplu — alertele de expirare vor veni și pe email (setabil în Setări).</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterC(btn, st){
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+    btn.classList.add('on');
+    document.querySelectorAll('.c-row').forEach(r => {
+      r.style.display = (st === 'all' || r.dataset.st === st) ? 'flex' : 'none';
+    });
+  }
+</script>
+{% endblock %}

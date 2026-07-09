@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>House Harmony — Setup</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #F2F2F7; min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 40px 16px 60px;
+    }
+    .wrap { width: 100%; max-width: 420px; }
+
+    /* PROGRESS */
+    .progress-bar {
+      display: flex; gap: 6px; margin-bottom: 32px;
+    }
+    .progress-seg {
+      flex: 1; height: 4px; border-radius: 99px;
+      background: #E5E5EA; transition: background 0.4s;
+    }
+    .progress-seg.done { background: #1C1C1E; }
+    .progress-seg.active { background: #1C1C1E; opacity: 0.4; }
+
+    /* STEP */
+    .step { display: none; }
+    .step.active { display: block; }
+
+    .step-icon {
+      width: 60px; height: 60px; border-radius: 20px;
+      background: #1C1C1E;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+    }
+    .step-title {
+      font-size: 24px; font-weight: 700; color: #1C1C1E;
+      letter-spacing: -0.5px; margin-bottom: 8px;
+    }
+    .step-sub {
+      font-size: 15px; color: #636366; line-height: 1.5; margin-bottom: 28px;
+    }
+
+    /* OPTIONS GRID */
+    .option-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+    .option-card {
+      border: 2px solid #E5E5EA;
+      border-radius: 18px; padding: 16px 18px;
+      cursor: pointer; transition: all 0.18s;
+      display: flex; align-items: center; gap: 14px;
+      background: white;
+    }
+    .option-card:hover { border-color: #C7C7CC; }
+    .option-card.selected {
+      border-color: #1C1C1E; background: #F9F9F9;
+    }
+    .option-card.selected .option-check { opacity: 1; }
+    .option-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 20px;
+    }
+    .option-text { flex: 1; }
+    .option-title { font-size: 15px; font-weight: 600; color: #1C1C1E; }
+    .option-desc  { font-size: 12px; color: #8E8E93; margin-top: 2px; line-height: 1.4; }
+    .option-check {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #1C1C1E;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.18s; flex-shrink: 0;
+    }
+
+    /* DAY PICKER */
+    .day-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 6px; margin-bottom: 28px;
+    }
+    .day-btn {
+      aspect-ratio: 1; border-radius: 12px;
+      border: 2px solid #E5E5EA; background: white;
+      font-size: 12px; font-weight: 600; color: #636366;
+      cursor: pointer; transition: all 0.18s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .day-btn:hover { border-color: #C7C7CC; }
+    .day-btn.selected { border-color: #1C1C1E; background: #1C1C1E; color: white; }
+
+    /* TOGGLE */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: white; border-radius: 16px; padding: 16px 18px;
+      margin-bottom: 10px; border: 2px solid #E5E5EA;
+      transition: border-color 0.18s;
+    }
+    .toggle-row.on { border-color: #1C1C1E; }
+    .toggle-label { font-size: 15px; font-weight: 600; color: #1C1C1E; }
+    .toggle-sub   { font-size: 12px; color: #8E8E93; margin-top: 2px; }
+    .toggle-track {
+      width: 48px; height: 28px; border-radius: 99px;
+      background: #E5E5EA; position: relative;
+      cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle-track.on { background: #1C1C1E; }
+    .toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: white; transition: transform 0.2s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .toggle-track.on .toggle-thumb { transform: translateX(20px); }
+
+    /* BUTTONS */
+    .btn-primary {
+      width: 100%; padding: 16px;
+      background: #1C1C1E; color: white;
+      border: none; border-radius: 16px;
+      font-size: 15px; font-weight: 600; font-family: inherit;
+      cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-back {
+      width: 100%; padding: 14px;
+      background: none; border: none;
+      font-size: 15px; font-weight: 600; color: #8E8E93;
+      font-family: inherit; cursor: pointer; margin-top: 10px;
+    }
+
+    /* SUMMARY */
+    .summary-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 0; border-bottom: 0.5px solid #F2F2F7;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-label { font-size: 14px; color: #636366; display: flex; align-items: center; gap: 8px; }
+    .summary-value { font-size: 14px; font-weight: 600; color: #1C1C1E; }
+
+    /* ZONE BUILDER */
+    .chip-btn {
+      padding: 7px 13px; border-radius: 99px;
+      border: 1.5px solid #E5E5EA; background: white;
+      font-size: 13px; font-weight: 600; color: #1C1C1E;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .chip-btn:hover:not(:disabled) { border-color: #1C1C1E; background: #F9F9F9; }
+    .chip-btn:disabled { cursor: default; }
+    .zone-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; background: white; border: 1.5px solid #E5E5EA;
+      border-radius: 14px; padding: 12px 14px;
+      transition: border-color 0.15s;
+    }
+    .zone-row:hover { border-color: #C7C7CC; }
+    .zone-move-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      border: 1.5px solid #E5E5EA; background: white;
+      color: #636366; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .zone-move-btn:hover:not(:disabled) { border-color: #1C1C1E; color: #1C1C1E; }
+    .zone-move-btn:disabled { opacity: 0.3; cursor: default; }
+    .zone-del-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      border: 1.5px solid #FFCDD2; background: #FFF5F5;
+      color: #FF3B30; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .zone-del-btn:hover { background: #FFEBEE; }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(16px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .step.active { animation: fadeUp 0.3s ease both; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- PROGRESS -->
+  <div class="progress-bar">
+    <div class="progress-seg active" id="seg0"></div>
+    <div class="progress-seg" id="seg1"></div>
+    <div class="progress-seg" id="seg2"></div>
+    <div class="progress-seg" id="seg3"></div>
+    <div class="progress-seg" id="seg4"></div>
+  </div>
+
+  <!-- STEP 0: Cleaning day -->
+  <div class="step active" id="step0">
+    <div class="step-icon"><i class="ti ti-calendar" style="font-size:28px;color:white;"></i></div>
+    <div class="step-title">{{ t.onboard_step1_title }}</div>
+    <div class="step-sub">{{ t.onboard_step1_sub }}</div>
+    <div class="day-grid" id="dayGrid">
+      {% for i in range(7) %}
+      <button class="day-btn {% if i == 5 %}selected{% endif %}" data-val="{{ i }}" onclick="selectDay({{ i }})">{{ t.sched_weekdays[i] }}</button>
+      {% endfor %}
+    </div>
+    <button class="btn-primary" onclick="goTo(1)">
+      {{ t.onboard_continue }} <i class="ti ti-arrow-right" style="font-size:17px;"></i>
+    </button>
+  </div>
+
+  <!-- STEP 1: Trash frequency -->
+  <div class="step" id="step1">
+    <div class="step-icon"><i class="ti ti-trash" style="font-size:28px;color:white;"></i></div>
+    <div class="step-title">{{ t.onboard_step2_title }}</div>
+    <div class="step-sub">{{ t.onboard_step2_sub }}</div>
+    <div class="option-grid">
+      <div class="option-card selected" onclick="selectOption('trash','daily',this)">
+        <div class="option-icon" style="background:#FFF3E0;">
+          <i class="ti ti-refresh" style="font-size:20px;color:#E65100;"></i>
+        </div>
+        <div class="option-text">
+          <div class="option-title">{{ t.onboard_trash_daily_title }}</div>
+          <div class="option-desc">{{ t.onboard_trash_daily_desc }}</div>
+        </div>
+        <div class="option-check"><i class="ti ti-check" style="font-size:13px;color:white;"></i></div>
+      </div>
+      <div class="option-card" onclick="selectOption('trash','weekly',this)">
+        <div class="option-icon" style="background:#E8F5E9;">
+          <i class="ti ti-calendar-week" style="font-size:20px;color:#1B5E20;"></i>
+        </div>
+        <div class="option-text">
+          <div class="option-title">{{ t.onboard_trash_weekly_title }}</div>
+          <div class="option-desc">{{ t.onboard_trash_weekly_desc }}</div>
+        </div>
+        <div class="option-check"><i class="ti ti-check" style="font-size:13px;color:white;"></i></div>
+      </div>
+      <div class="option-card" onclick="selectOption('trash','twice',this)">
+        <div class="option-icon" style="background:#E3F2FD;">
+          <i class="ti ti-repeat" style="font-size:20px;color:#0D47A1;"></i>
+        </div>
+        <div class="option-text">
+          <div class="option-title">{{ t.onboard_trash_twice_title }}</div>
+          <div class="option-desc">{{ t.onboard_trash_twice_desc }}</div>
+        </div>
+        <div class="option-check"><i class="ti ti-check" style="font-size:13px;color:white;"></i></div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(2)">
+      {{ t.onboard_continue }} <i class="ti ti-arrow-right" style="font-size:17px;"></i>
+    </button>
+    <button class="btn-back" onclick="goTo(0)">{{ t.onboard_back }}</button>
+  </div>
+
+  <!-- STEP 2: Task split -->
+  <div class="step" id="step2">
+    <div class="step-icon"><i class="ti ti-layout-grid" style="font-size:28px;color:white;"></i></div>
+    <div class="step-title">{{ t.onboard_step3_title }}</div>
+    <div class="step-sub">{{ t.onboard_step3_sub }}</div>
+    <div class="option-grid">
+      <div class="option-card selected" onclick="selectOption('split','zones',this)">
+        <div class="option-icon" style="background:#F3E5F5;">
+          <i class="ti ti-layout-columns" style="font-size:20px;color:#4A148C;"></i>
+        </div>
+        <div class="option-text">
+          <div class="option-title">{{ t.onboard_split_zones_title }}</div>
+          <div class="option-desc">{{ t.onboard_split_zones_desc }}</div>
+        </div>
+        <div class="option-check"><i class="ti ti-check" style="font-size:13px;color:white;"></i></div>
+      </div>
+      <div class="option-card" onclick="selectOption('split','tasks',this)">
+        <div class="option-icon" style="background:#E1F5EE;">
+          <i class="ti ti-list-check" style="font-size:20px;color:#0F6E56;"></i>
+        </div>
+        <div class="option-text">
+          <div class="option-title">{{ t.onboard_split_tasks_title }}</div>
+          <div class="option-desc">{{ t.onboard_split_tasks_desc }}</div>
+        </div>
+        <div class="option-check"><i class="ti ti-check" style="font-size:13px;color:white;"></i></div>
+      </div>
+      <div class="option-card" onclick="selectOption('split','pairs',this)">
+        <div class="option-icon" style="background:#FFF8F0;">
+          <i class="ti ti-users" style="font-size:20px;color:#E65100;"></i>
+        </div>
+        <div class="option-text">
+          <div class="option-title">{{ t.onboard_split_pairs_title }}</div>
+          <div class="option-desc">{{ t.onboard_split_pairs_desc }}</div>
+        </div>
+        <div class="option-check"><i class="ti ti-check" style="font-size:13px;color:white;"></i></div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(3)">
+      {{ t.onboard_continue }} <i class="ti ti-arrow-right" style="font-size:17px;"></i>
+    </button>
+    <button class="btn-back" onclick="goTo(1)">{{ t.onboard_back }}</button>
+  </div>
+
+  <!-- STEP 3: Photo + summary -->
+  <div class="step" id="step3">
+    <div class="step-icon"><i class="ti ti-sparkles" style="font-size:28px;color:white;"></i></div>
+    <div class="step-title">{{ t.onboard_step4_title }}</div>
+    <div class="step-sub">{{ t.onboard_step4_sub }}</div>
+
+    <!-- Photo toggle -->
+    <div class="toggle-row on" id="photoToggleRow" onclick="togglePhoto()" style="margin-bottom:28px;">
+      <div>
+        <div class="toggle-label">{{ t.onboard_photo_label }}</div>
+        <div class="toggle-sub">{{ t.onboard_photo_desc }}</div>
+      </div>
+      <div class="toggle-track on" id="photoTrack">
+        <div class="toggle-thumb"></div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div style="background:white;border-radius:20px;padding:4px 20px;margin-bottom:28px;border:0.5px solid #E5E5EA;">
+      <div class="summary-row">
+        <div class="summary-label"><i class="ti ti-calendar" style="font-size:16px;color:#8E8E93;"></i> {{ t.onboard_sum_cleaning_day }}</div>
+        <div class="summary-value" id="summaryDay">{{ t.sched_weekdays[5] }}</div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-label"><i class="ti ti-trash" style="font-size:16px;color:#8E8E93;"></i> {{ t.onboard_sum_trash }}</div>
+        <div class="summary-value" id="summaryTrash">{{ t.onboard_trash_daily_title }}</div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-label"><i class="ti ti-layout-grid" style="font-size:16px;color:#8E8E93;"></i> {{ t.onboard_sum_split }}</div>
+        <div class="summary-value" id="summarySplit">{{ t.onboard_split_zones_title }}</div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-label"><i class="ti ti-camera" style="font-size:16px;color:#8E8E93;"></i> {{ t.onboard_sum_photo }}</div>
+        <div class="summary-value" id="summaryPhoto">{{ t.onboard_required }}</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="goTo(4)">
+      {{ t.onboard_continue }} <i class="ti ti-arrow-right" style="font-size:17px;"></i>
+    </button>
+    <button class="btn-back" onclick="goTo(2)">{{ t.onboard_back }}</button>
+  </div>
+
+  <!-- STEP 4: Zones -->
+  <div class="step" id="step4">
+    <div class="step-icon"><i class="ti ti-layout-grid" style="font-size:28px;color:white;"></i></div>
+    <div class="step-title">{{ t.onboard_zones_title }}</div>
+    <div class="step-sub">{{ t.onboard_zones_sub }}</div>
+
+    <!-- Quick-add chips -->
+    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;" id="suggestionChips">
+      {% for s in [t.zone_sug_kitchen, t.zone_sug_living, t.zone_sug_bathroom, t.zone_sug_toilet, t.zone_sug_hallway_down, t.zone_sug_hallway_up, t.zone_sug_stairs, t.zone_sug_terrace, t.zone_sug_laundry, t.zone_sug_garage] %}
+      <button type="button" class="chip-btn" data-name="{{ s }}" onclick="addChip(this)">
+        + {{ s }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Zone list -->
+    <div id="zoneList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+
+    <!-- Custom zone input -->
+    <div style="display:flex;gap:8px;margin-bottom:24px;">
+      <input id="customZoneInput" type="text" placeholder="{{ t.zone_custom_placeholder }}"
+        style="flex:1;border:1.5px solid #E5E5EA;border-radius:12px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;background:#FAFAFA;"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomZone();}"
+        onfocus="this.style.borderColor='#1C1C1E'" onblur="this.style.borderColor='#E5E5EA'" />
+      <button type="button" onclick="addCustomZone()"
+        style="background:#1C1C1E;color:white;border:none;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;">
+        {{ t.zone_add_btn }}
+      </button>
+    </div>
+
+    <!-- Warning if empty -->
+    <div id="zonesWarning" style="display:none;background:#FFEBEE;border-radius:12px;padding:10px 14px;font-size:13px;color:#B71C1C;margin-bottom:14px;">
+      <i class="ti ti-alert-circle"></i> {{ t.zone_min_warning }}
+    </div>
+
+    <form method="POST" action="/onboarding" id="onboardingForm">
+      <input type="hidden" name="cleaning_day"   id="fCleaningDay"  value="5" />
+      <input type="hidden" name="trash_freq"     id="fTrashFreq"    value="daily" />
+      <input type="hidden" name="split_type"     id="fSplitType"    value="zones" />
+      <input type="hidden" name="photo_required" id="fPhotoRequired" value="yes" />
+      <input type="hidden" name="zones_json"     id="fZonesJson"    value="[]" />
+      <button type="button" class="btn-primary" onclick="submitOnboarding()">
+        <i class="ti ti-check" style="font-size:17px;"></i>
+        {{ t.onboard_launch_btn }}
+      </button>
+    </form>
+    <button class="btn-back" onclick="goTo(3)">{{ t.onboard_back }}</button>
+  </div>
+
+</div>
+
+<script>
+const DAYS  = {{ t.sched_weekdays_full | tojson }};
+const TRASH = { daily:'{{ t.onboard_trash_daily_title }}', weekly:'{{ t.onboard_trash_weekly_title }}', twice:'{{ t.onboard_trash_twice_title }}' };
+const SPLIT = { zones:'{{ t.onboard_split_zones_title }}', tasks:'{{ t.onboard_split_tasks_title }}', pairs:'{{ t.onboard_split_pairs_title }}' };
+
+let state = {
+  cleaning_day: 5,
+  trash_freq:   'daily',
+  split_type:   'zones',
+  photo:        true,
+  currentStep:  0,
+  zones:        [],
+};
+
+function goTo(step) {
+  document.getElementById('step' + state.currentStep).classList.remove('active');
+  state.currentStep = step;
+  document.getElementById('step' + step).classList.add('active');
+  updateProgress();
+  if (step === 3) updateSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateProgress() {
+  for (let i = 0; i < 5; i++) {
+    const seg = document.getElementById('seg' + i);
+    seg.className = 'progress-seg';
+    if (i < state.currentStep)  seg.classList.add('done');
+    if (i === state.currentStep) seg.classList.add('active');
+  }
+}
+
+function selectDay(val) {
+  state.cleaning_day = val;
+  document.querySelectorAll('.day-btn').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.val) === val);
+  });
+  document.getElementById('fCleaningDay').value = val;
+}
+
+function selectOption(group, val, el) {
+  const parent = el.closest('.option-grid');
+  parent.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  if (group === 'trash') {
+    state.trash_freq = val;
+    document.getElementById('fTrashFreq').value = val;
+  } else {
+    state.split_type = val;
+    document.getElementById('fSplitType').value = val;
+  }
+}
+
+function togglePhoto() {
+  state.photo = !state.photo;
+  const track = document.getElementById('photoTrack');
+  const row   = document.getElementById('photoToggleRow');
+  track.classList.toggle('on', state.photo);
+  row.classList.toggle('on', state.photo);
+  document.getElementById('fPhotoRequired').value = state.photo ? 'yes' : 'no';
+  if (document.getElementById('summaryPhoto'))
+    document.getElementById('summaryPhoto').textContent = state.photo ? '{{ t.onboard_required }}' : '{{ t.onboard_not_required }}';
+}
+
+function updateSummary() {
+  document.getElementById('summaryDay').textContent   = DAYS[state.cleaning_day];
+  document.getElementById('summaryTrash').textContent = TRASH[state.trash_freq];
+  document.getElementById('summarySplit').textContent = SPLIT[state.split_type];
+  document.getElementById('summaryPhoto').textContent = state.photo ? '{{ t.onboard_required }}' : '{{ t.onboard_not_required }}';
+  document.getElementById('fCleaningDay').value  = state.cleaning_day;
+  document.getElementById('fTrashFreq').value    = state.trash_freq;
+  document.getElementById('fSplitType').value    = state.split_type;
+  document.getElementById('fPhotoRequired').value = state.photo ? 'yes' : 'no';
+}
+
+/* ── ZONE MANAGEMENT ── */
+
+function renderZones() {
+  const list = document.getElementById('zoneList');
+  list.innerHTML = '';
+  state.zones.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'zone-row';
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+        <span style="font-size:13px;font-weight:700;color:#C7C7CC;width:20px;text-align:right;flex-shrink:0;">${i + 1}</span>
+        <span style="font-size:15px;font-weight:600;color:#1C1C1E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</span>
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0;">
+        <button type="button" class="zone-move-btn" onclick="moveZone(${i},-1)" ${i === 0 ? 'disabled' : ''}>
+          <i class="ti ti-chevron-up" style="font-size:15px;"></i>
+        </button>
+        <button type="button" class="zone-move-btn" onclick="moveZone(${i},1)" ${i === state.zones.length - 1 ? 'disabled' : ''}>
+          <i class="ti ti-chevron-down" style="font-size:15px;"></i>
+        </button>
+        <button type="button" class="zone-del-btn" onclick="removeZone(${i})">
+          <i class="ti ti-trash" style="font-size:15px;"></i>
+        </button>
+      </div>`;
+    list.appendChild(row);
+  });
+  // Update chip states (grey out chips already added)
+  document.querySelectorAll('.chip-btn').forEach(btn => {
+    const already = state.zones.includes(btn.dataset.name);
+    btn.disabled = already;
+    btn.style.opacity = already ? '0.35' : '1';
+  });
+  // Sync hidden input
+  document.getElementById('fZonesJson').value = JSON.stringify(state.zones);
+}
+
+function addChip(btn) {
+  const name = btn.dataset.name;
+  if (!state.zones.includes(name)) {
+    state.zones.push(name);
+    renderZones();
+  }
+}
+
+function addCustomZone() {
+  const input = document.getElementById('customZoneInput');
+  const name  = input.value.trim();
+  if (!name) return;
+  if (!state.zones.includes(name)) {
+    state.zones.push(name);
+    renderZones();
+  }
+  input.value = '';
+  input.focus();
+}
+
+function removeZone(idx) {
+  state.zones.splice(idx, 1);
+  renderZones();
+}
+
+function moveZone(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= state.zones.length) return;
+  [state.zones[idx], state.zones[newIdx]] = [state.zones[newIdx], state.zones[idx]];
+  renderZones();
+}
+
+function submitOnboarding() {
+  if (state.zones.length === 0) {
+    document.getElementById('zonesWarning').style.display = 'block';
+    return;
+  }
+  document.getElementById('zonesWarning').style.display = 'none';
+  document.getElementById('fZonesJson').value = JSON.stringify(state.zones);
+  document.getElementById('onboardingForm').submit();
+}
+</script>
+</body>
+</html>

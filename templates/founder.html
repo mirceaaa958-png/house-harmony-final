@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Harmony — Founder Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;background:#0F0F0F;min-height:100vh;color:white;}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:#161616;border-right:0.5px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;z-index:50;}
+    .sidebar-logo{padding:24px 20px 20px;border-bottom:0.5px solid rgba(255,255,255,0.06);}
+    .sidebar-logo-icon{width:36px;height:36px;border-radius:10px;background:white;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+    .sidebar-nav{padding:16px 12px;flex:1;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:500;color:rgba(255,255,255,0.4);cursor:pointer;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;transition:all 0.15s;}
+    .nav-item:hover{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7);}
+    .nav-item.active{background:rgba(255,255,255,0.08);color:white;}
+    .nav-item i{font-size:17px;}
+    .sidebar-footer{padding:16px 12px;border-top:0.5px solid rgba(255,255,255,0.06);}
+    .founder-pill{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.05);}
+    .founder-avatar{width:30px;height:30px;border-radius:8px;background:white;color:#0F0F0F;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+    .main{margin-left:220px;padding:32px 32px 60px;min-height:100vh;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;}
+    .page-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+    .page-sub{font-size:13px;color:rgba(255,255,255,0.35);margin-top:3px;}
+    .live-badge{display:flex;align-items:center;gap:7px;background:rgba(52,199,89,0.12);border:0.5px solid rgba(52,199,89,0.25);border-radius:99px;padding:6px 14px;font-size:12px;font-weight:600;color:#34C759;}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#34C759;animation:livepulse 2s infinite;}
+    @keyframes livepulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(0.8)}}
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+    .stat-card{background:#161616;border:0.5px solid rgba(255,255,255,0.08);border-radius:18px;padding:20px;transition:border-color 0.3s;}
+    .stat-card.flash{border-color:rgba(52,199,89,0.5);}
+    .stat-label{font-size:11px;font-weight:600;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+    .stat-value{font-size:32px;font-weight:800;letter-spacing:-1px;color:white;margin-bottom:6px;}
+    .stat-delta{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px;}
+    .delta-up{color:#34C759;} .delta-down{color:#FF3B30;}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .grid3{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+    .chart-card{background:#161616;border:0.5px solid rgba(255,255,255,0.08);border-radius:18px;padding:22px;}
+    .chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+    .chart-title{font-size:14px;font-weight:600;color:white;}
+    .chart-sub{font-size:12px;color:rgba(255,255,255,0.35);margin-top:2px;}
+    .period-tabs{display:flex;gap:4px;}
+    .period-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;transition:all 0.15s;}
+    .period-btn.active{background:white;color:#0F0F0F;}
+    .period-btn:not(.active){background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.4);}
+    .candle-wrap{position:relative;width:100%;}
+    canvas.candle{display:block;width:100%!important;}
+    .ohlc-bar{display:flex;gap:16px;margin-bottom:10px;font-size:11px;font-weight:600;font-family:monospace;}
+    .ohlc-item{display:flex;gap:4px;align-items:center;}
+    .ohlc-label{color:rgba(255,255,255,0.3);}
+    .table-card{background:#161616;border:0.5px solid rgba(255,255,255,0.08);border-radius:18px;overflow:hidden;margin-bottom:16px;}
+    .table-header{padding:18px 22px;border-bottom:0.5px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;}
+    .table-search{background:rgba(255,255,255,0.05);border:0.5px solid rgba(255,255,255,0.08);border-radius:10px;padding:7px 12px;font-size:13px;color:white;font-family:inherit;outline:none;width:200px;}
+    .table-search::placeholder{color:rgba(255,255,255,0.25);}
+    table{width:100%;border-collapse:collapse;}
+    th{padding:10px 22px;text-align:left;font-size:11px;font-weight:600;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.07em;border-bottom:0.5px solid rgba(255,255,255,0.06);}
+    td{padding:14px 22px;font-size:13px;color:rgba(255,255,255,0.75);border-bottom:0.5px solid rgba(255,255,255,0.04);}
+    tr:last-child td{border-bottom:none;}
+    tr:hover td{background:rgba(255,255,255,0.02);}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;}
+    .badge-active{background:rgba(52,199,89,0.15);color:#34C759;}
+    .badge-trial{background:rgba(255,149,0,0.15);color:#FF9500;}
+    .badge-expired{background:rgba(255,59,48,0.15);color:#FF3B30;}
+    .activity-item{display:flex;align-items:flex-start;gap:12px;padding:12px 22px;border-bottom:0.5px solid rgba(255,255,255,0.04);}
+    .activity-item:last-child{border-bottom:none;}
+    .activity-item.new-item{animation:slideIn 0.4s cubic-bezier(0.34,1.1,0.64,1) both;}
+    @keyframes slideIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+    .activity-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;}
+    .activity-text{font-size:13px;color:rgba(255,255,255,0.65);line-height:1.4;}
+    .activity-text strong{color:white;font-weight:600;}
+    .activity-time{font-size:11px;color:rgba(255,255,255,0.25);margin-top:3px;}
+    .usage-row{padding:12px 22px;border-bottom:0.5px solid rgba(255,255,255,0.04);display:flex;align-items:center;gap:14px;}
+    .usage-row:last-child{border-bottom:none;}
+    .usage-bar-bg{flex:1;height:5px;background:rgba(255,255,255,0.07);border-radius:99px;overflow:hidden;}
+    .usage-bar-fill{height:100%;border-radius:99px;transition:width 0.8s ease;}
+    .usage-label{font-size:13px;color:rgba(255,255,255,0.65);min-width:140px;display:flex;align-items:center;gap:7px;}
+    .usage-val{font-size:13px;font-weight:600;color:white;min-width:52px;text-align:right;}
+    .mrr-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:0.5px solid rgba(255,255,255,0.06);}
+    .mrr-row:last-child{border-bottom:none;}
+    #toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-80px);background:#1C1C1E;color:white;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:500;z-index:999;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap;pointer-events:none;border:0.5px solid rgba(255,255,255,0.1);}
+    @media(max-width:1024px){.sidebar{display:none;}.main{margin-left:0;padding:20px 16px 60px;}.stats-grid{grid-template-columns:repeat(2,1fr);}.grid2,.grid3{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon"><i class="ti ti-home-2" style="font-size:18px;color:#0F0F0F;"></i></div>
+    <div style="font-size:14px;font-weight:700;color:white;">House Harmony</div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:2px;">Founder Console</div>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item active"><i class="ti ti-layout-dashboard"></i> Overview</button>
+    <button class="nav-item" onclick="showToast('Coming soon')"><i class="ti ti-home"></i> Houses</button>
+    <button class="nav-item" onclick="showToast('Coming soon')"><i class="ti ti-users"></i> Users</button>
+    <button class="nav-item" onclick="showToast('Coming soon')"><i class="ti ti-credit-card"></i> Billing</button>
+    <button class="nav-item" onclick="showToast('Coming soon')"><i class="ti ti-mail"></i> Emails sent</button>
+    <button class="nav-item" onclick="showToast('Coming soon')"><i class="ti ti-chart-line"></i> Analytics</button>
+    <button class="nav-item" onclick="showToast('Coming soon')"><i class="ti ti-settings"></i> Settings</button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="founder-pill">
+      <div class="founder-avatar">HH</div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:white;">You — Founder</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);">Super Admin</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Good morning, Founder</div>
+      <div class="page-sub" id="todayDate"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="font-size:12px;color:rgba(255,255,255,0.3);" id="lastUpdate"></div>
+      <div class="live-badge"><div class="live-dot"></div> Live</div>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="stats-grid">
+    <div class="stat-card" id="card-houses">
+      <div class="stat-label"><i class="ti ti-home" style="font-size:14px;"></i> Active houses</div>
+      <div class="stat-value" id="val-houses">47</div>
+      <div class="stat-delta delta-up"><i class="ti ti-arrow-up" style="font-size:12px;"></i> +8 this month</div>
+    </div>
+    <div class="stat-card" id="card-tenants">
+      <div class="stat-label"><i class="ti ti-users" style="font-size:14px;"></i> Total tenants</div>
+      <div class="stat-value" id="val-tenants">284</div>
+      <div class="stat-delta delta-up"><i class="ti ti-arrow-up" style="font-size:12px;"></i> +41 this month</div>
+    </div>
+    <div class="stat-card" id="card-mrr">
+      <div class="stat-label" style="color:#34C759;"><i class="ti ti-currency-euro" style="font-size:14px;"></i> MRR</div>
+      <div class="stat-value" style="color:#34C759;" id="val-mrr">€423</div>
+      <div class="stat-delta delta-up"><i class="ti ti-arrow-up" style="font-size:12px;"></i> +€80 vs last month</div>
+    </div>
+    <div class="stat-card" id="card-churn">
+      <div class="stat-label"><i class="ti ti-trending-down" style="font-size:14px;"></i> Churn rate</div>
+      <div class="stat-value" id="val-churn">3.2%</div>
+      <div class="stat-delta delta-up"><i class="ti ti-arrow-down" style="font-size:12px;"></i> −0.8% vs last month</div>
+    </div>
+  </div>
+
+  <!-- MRR + DONUT -->
+  <div class="grid3">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly recurring revenue</div>
+          <div class="chart-sub">€9.99 per house · live</div>
+        </div>
+        <div class="period-tabs">
+          <button class="period-btn" onclick="setPeriod('3m',this)">3M</button>
+          <button class="period-btn active" onclick="setPeriod('6m',this)">6M</button>
+          <button class="period-btn" onclick="setPeriod('1y',this)">1Y</button>
+        </div>
+      </div>
+      <canvas id="mrrChart" height="200"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Houses by plan</div><div class="chart-sub">Live breakdown</div></div>
+      </div>
+      <canvas id="donutChart" height="170"></canvas>
+      <div style="margin-top:14px;">
+        <div class="mrr-row">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:10px;height:10px;border-radius:3px;background:#34C759;"></div>
+            <span style="font-size:13px;color:rgba(255,255,255,0.6);">Active</span>
+          </div>
+          <span style="font-size:13px;font-weight:700;color:#34C759;" id="donut-active">38 × €9.99</span>
+        </div>
+        <div class="mrr-row">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:10px;height:10px;border-radius:3px;background:#FF9500;"></div>
+            <span style="font-size:13px;color:rgba(255,255,255,0.6);">Trial</span>
+          </div>
+          <span style="font-size:13px;font-weight:700;color:#FF9500;" id="donut-trial">9 houses</span>
+        </div>
+        <div class="mrr-row">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:10px;height:10px;border-radius:3px;background:#FF3B30;"></div>
+            <span style="font-size:13px;color:rgba(255,255,255,0.6);">Expired</span>
+          </div>
+          <span style="font-size:13px;font-weight:700;color:#FF3B30;" id="donut-expired">0 houses</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANDLESTICK ROW -->
+  <div class="grid2">
+
+    <!-- CANDLE 1: NEW TENANTS -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">New tenants — last 30 days</div>
+          <div class="chart-sub">Candlestick · updates every 4s</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:12px;color:rgba(255,255,255,0.3);">Total: <span id="totalUsers" style="color:white;font-weight:700;">284</span></div>
+        </div>
+      </div>
+      <div class="ohlc-bar" id="ohlc1">
+        <div class="ohlc-item"><span class="ohlc-label">O</span><span id="o1" style="color:white;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-label">H</span><span id="h1" style="color:#34C759;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-label">L</span><span id="l1" style="color:#FF3B30;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-label">C</span><span id="c1" style="color:white;font-weight:700;">—</span></div>
+      </div>
+      <div class="candle-wrap">
+        <canvas id="candleUsers" height="200" class="candle"></canvas>
+      </div>
+    </div>
+
+    <!-- CANDLE 2: ACTIVITY RATE -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Live activity rate</div>
+          <div class="chart-sub">Tasks & events per hour · candlestick</div>
+        </div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.3);">Now: <span id="activityNow" style="color:#7F77DD;font-weight:700;">—/hr</span></div>
+      </div>
+      <div class="ohlc-bar" id="ohlc2">
+        <div class="ohlc-item"><span class="ohlc-label">O</span><span id="o2" style="color:white;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-label">H</span><span id="h2" style="color:#34C759;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-label">L</span><span id="l2" style="color:#FF3B30;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-label">C</span><span id="c2" style="color:white;font-weight:700;">—</span></div>
+      </div>
+      <div class="candle-wrap">
+        <canvas id="candleActivity" height="200" class="candle"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- USAGE + FEED -->
+  <div class="grid2">
+    <div class="chart-card" style="padding:0;">
+      <div class="table-header">
+        <div><div class="chart-title">Platform usage</div><div class="chart-sub" style="margin-top:2px;">All time · live counters</div></div>
+      </div>
+      <div class="usage-row"><div class="usage-label"><i class="ti ti-checkbox" style="font-size:15px;color:#34C759;"></i> Tasks locked</div><div class="usage-bar-bg"><div class="usage-bar-fill" id="bar-tasks" style="width:78%;background:#34C759;"></div></div><div class="usage-val" id="cnt-tasks">1,842</div></div>
+      <div class="usage-row"><div class="usage-label"><i class="ti ti-alert-triangle" style="font-size:15px;color:#FF9500;"></i> Complaints</div><div class="usage-bar-bg"><div class="usage-bar-fill" id="bar-complaints" style="width:22%;background:#FF9500;"></div></div><div class="usage-val" id="cnt-complaints">312</div></div>
+      <div class="usage-row"><div class="usage-label"><i class="ti ti-mail" style="font-size:15px;color:#185FA5;"></i> Emails sent</div><div class="usage-bar-bg"><div class="usage-bar-fill" id="bar-emails" style="width:65%;background:#185FA5;"></div></div><div class="usage-val" id="cnt-emails">2,841</div></div>
+      <div class="usage-row"><div class="usage-label"><i class="ti ti-photo" style="font-size:15px;color:#534AB7;"></i> Photos uploaded</div><div class="usage-bar-bg"><div class="usage-bar-fill" id="bar-photos" style="width:41%;background:#534AB7;"></div></div><div class="usage-val" id="cnt-photos">967</div></div>
+      <div class="usage-row"><div class="usage-label"><i class="ti ti-mail-forward" style="font-size:15px;color:rgba(255,255,255,0.3);"></i> Invites sent</div><div class="usage-bar-bg"><div class="usage-bar-fill" id="bar-invites" style="width:55%;background:rgba(255,255,255,0.2);"></div></div><div class="usage-val" id="cnt-invites">531</div></div>
+    </div>
+    <div class="chart-card" style="padding:0;">
+      <div class="table-header">
+        <div><div class="chart-title">Live activity feed</div><div class="chart-sub" style="margin-top:2px;">Real-time events</div></div>
+      </div>
+      <div id="activityFeed" style="max-height:300px;overflow:hidden;"></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <div><div class="chart-title">All houses</div><div class="chart-sub" style="margin-top:2px;">47 total</div></div>
+      <input class="table-search" type="text" placeholder="Search..." oninput="filterTable(this.value)" />
+    </div>
+    <table><thead><tr><th>House</th><th>Admin</th><th>Tenants</th><th>Status</th><th>Joined</th><th>MRR</th><th></th></tr></thead>
+    <tbody id="tableBody"></tbody></table>
+  </div>
+</div>
+
+<script>
+document.getElementById('todayDate').textContent =
+  new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+// ── CANDLESTICK ENGINE ──
+function generateCandles(n, startVal, volatility, trend) {
+  const candles = [];
+  let price = startVal;
+  for(let i = 0; i < n; i++) {
+    const open = price;
+    const change = (Math.random() - 0.48 + trend * 0.02) * volatility;
+    const close = Math.max(0, open + change);
+    const wickUp = Math.random() * volatility * 0.6;
+    const wickDn = Math.random() * volatility * 0.6;
+    const high = Math.max(open, close) + wickUp;
+    const low  = Math.max(0, Math.min(open, close) - wickDn);
+    candles.push({ open, high, low, close });
+    price = close;
+  }
+  return candles;
+}
+
+function drawCandles(ctx, candles, W, H, colorUp, colorDn) {
+  ctx.clearRect(0, 0, W, H);
+  const pad = { l:40, r:10, t:10, b:24 };
+  const chartW = W - pad.l - pad.r;
+  const chartH = H - pad.t - pad.b;
+  const allHigh = candles.map(c=>c.high);
+  const allLow  = candles.map(c=>c.low);
+  const maxV = Math.max(...allHigh);
+  const minV = Math.min(...allLow);
+  const range = maxV - minV || 1;
+  const toY = v => pad.t + chartH - ((v - minV) / range) * chartH;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 0.5;
+  for(let i = 0; i <= 4; i++) {
+    const y = pad.t + (chartH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    const val = maxV - (range / 4) * i;
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(val), pad.l - 4, y + 3);
+  }
+
+  const cW = Math.max(2, (chartW / candles.length) * 0.65);
+  const gap = chartW / candles.length;
+
+  candles.forEach((c, i) => {
+    const x = pad.l + gap * i + gap / 2;
+    const isUp = c.close >= c.open;
+    const color = isUp ? colorUp : colorDn;
+    const openY  = toY(c.open);
+    const closeY = toY(c.close);
+    const highY  = toY(c.high);
+    const lowY   = toY(c.low);
+    const bodyTop    = Math.min(openY, closeY);
+    const bodyBottom = Math.max(openY, closeY);
+    const bodyH = Math.max(1, bodyBottom - bodyTop);
+
+    // Wick
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, highY); ctx.lineTo(x, bodyTop);    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, bodyBottom); ctx.lineTo(x, lowY); ctx.stroke();
+
+    // Body
+    ctx.fillStyle = isUp ? color : 'transparent';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(x - cW/2, bodyTop, cW, bodyH);
+    if(isUp) ctx.fill();
+    ctx.stroke();
+  });
+
+  // X labels
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.font = '9px monospace';
+  ctx.textAlign = 'center';
+  const step = Math.ceil(candles.length / 6);
+  candles.forEach((_, i) => {
+    if(i % step === 0) {
+      const x = pad.l + gap * i + gap/2;
+      ctx.fillText('D'+(i+1), x, H - 6);
+    }
+  });
+}
+
+// ── CANVAS SETUP ──
+const cvU = document.getElementById('candleUsers');
+const cvA = document.getElementById('candleActivity');
+
+function resizeCanvases() {
+  [cvU, cvA].forEach(cv => {
+    cv.width  = cv.offsetWidth * window.devicePixelRatio;
+    cv.height = cv.offsetHeight * window.devicePixelRatio;
+    cv.getContext('2d').scale(window.devicePixelRatio, window.devicePixelRatio);
+  });
+}
+
+// ── CANDLE DATA ──
+let candlesUsers    = generateCandles(30, 8, 3, 1.2);
+let candlesActivity = generateCandles(30, 12, 6, 0.5);
+
+function updateOHLC(id, candles) {
+  const last = candles[candles.length - 1];
+  const suffix = id === 1 ? '' : '/hr';
+  document.getElementById('o'+id).textContent = Math.round(last.open)  + suffix;
+  document.getElementById('h'+id).textContent = Math.round(last.high)  + suffix;
+  document.getElementById('l'+id).textContent = Math.round(last.low)   + suffix;
+  document.getElementById('c'+id).textContent = Math.round(last.close) + suffix;
+  if(id===2) document.getElementById('activityNow').textContent = Math.round(last.close)+'/hr';
+}
+
+function redrawCandles() {
+  const W1 = cvU.offsetWidth, H1 = cvU.offsetHeight;
+  const W2 = cvA.offsetWidth, H2 = cvA.offsetHeight;
+  drawCandles(cvU.getContext('2d'), candlesUsers,    W1, H1, '#34C759', '#FF3B30');
+  drawCandles(cvA.getContext('2d'), candlesActivity, W2, H2, '#7F77DD', '#FF3B30');
+  updateOHLC(1, candlesUsers);
+  updateOHLC(2, candlesActivity);
+}
+
+function evolveCandles(candles, volatility, trend) {
+  const last = candles[candles.length - 1];
+  const open  = last.close;
+  const change = (Math.random() - 0.48 + trend * 0.02) * volatility;
+  const close = Math.max(0.5, open + change);
+  const wickUp = Math.random() * volatility * 0.5;
+  const wickDn = Math.random() * volatility * 0.5;
+  const high = Math.max(open, close) + wickUp;
+  const low  = Math.max(0, Math.min(open, close) - wickDn);
+  candles.push({ open, high, low, close });
+  if(candles.length > 40) candles.shift();
+}
+
+// ── MRR CHART (Chart.js) ──
+const mrrPeriods = {
+  '6m':{ labels:['Jan','Feb','Mar','Apr','May','Jun'], base:[89,149,209,279,343,423] },
+  '3m':{ labels:['Apr','May','Jun'], base:[279,343,423] },
+  '1y':{ labels:['Jul25','Aug','Sep','Oct','Nov','Dec','Jan26','Feb','Mar','Apr','May','Jun'], base:[0,0,0,10,30,60,89,149,209,279,343,423] },
+};
+let curPeriod = '6m';
+const gc = 'rgba(255,255,255,0.05)', tc = 'rgba(255,255,255,0.25)';
+
+const mrrChart = new Chart(document.getElementById('mrrChart'), {
+  type:'line',
+  data:{
+    labels: mrrPeriods['6m'].labels,
+    datasets:[{ data:[...mrrPeriods['6m'].base], borderColor:'#34C759', backgroundColor:'rgba(52,199,89,0.08)', borderWidth:2, pointRadius:4, pointBackgroundColor:'#34C759', tension:0.45, fill:true }]
+  },
+  options:{ responsive:true, animation:{duration:500}, plugins:{legend:{display:false}},
+    scales:{ x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}}, y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>'€'+v}} }
+  }
+});
+
+function setPeriod(p,btn) {
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); curPeriod=p;
+  mrrChart.data.labels = mrrPeriods[p].labels;
+  mrrChart.data.datasets[0].data = mrrPeriods[p].base.map((v,i)=>i<mrrPeriods[p].base.length-1?v+(Math.random()-.5)*10:v);
+  mrrChart.update();
+}
+
+// ── DONUT ──
+const donutChart = new Chart(document.getElementById('donutChart'),{
+  type:'doughnut',
+  data:{labels:['Active','Trial','Expired'],datasets:[{data:[38,9,0],backgroundColor:['#34C759','#FF9500','#FF3B30'],borderWidth:0,spacing:3}]},
+  options:{responsive:true,animation:{duration:600},cutout:'72%',plugins:{legend:{display:false}}}
+});
+
+// ── COUNTERS ──
+let counters = { tasks:1842, complaints:312, emails:2841, photos:967, invites:531 };
+let liveHouses=47, liveTenants=284;
+
+function updateCounter(key, val) {
+  document.getElementById('cnt-'+key).textContent = val.toLocaleString();
+  const max = { tasks:2400, complaints:400, emails:4000, photos:1200, invites:700 };
+  document.getElementById('bar-'+key).style.width = Math.min(98,Math.round(val/max[key]*100))+'%';
+}
+
+// ── ACTIVITY FEED ──
+const FEED_POOL = [
+  {icon:'ti-home-plus', col:'rgba(52,199,89,0.15)', ic:'#34C759', texts:['<strong>Lars V.</strong> created a new house','<strong>Ana M.</strong> registered a house in Rotterdam']},
+  {icon:'ti-lock',      col:'rgba(255,255,255,0.06)',ic:'rgba(255,255,255,0.4)', texts:['<strong>Alex M.</strong> locked a task','<strong>Sara K.</strong> confirmed cleaning']},
+  {icon:'ti-alert-triangle',col:'rgba(255,149,0,0.15)',ic:'#FF9500', texts:['Anonymous complaint submitted','Complaint filed in Vondelpark Apt 3']},
+  {icon:'ti-mail',      col:'rgba(24,95,165,0.2)',  ic:'#378ADD', texts:['Bulk email sent to 5 tenants','Emergency alert dispatched']},
+  {icon:'ti-user-plus', col:'rgba(83,74,183,0.2)',  ic:'#7F77DD', texts:['<strong>Rosa P.</strong> accepted invite','New tenant joined Maple Street 14']},
+  {icon:'ti-credit-card',col:'rgba(52,199,89,0.15)',ic:'#34C759', texts:['Payment received — €9.99','Subscription renewed — €9.99']},
+  {icon:'ti-trophy',    col:'rgba(245,158,11,0.15)',ic:'#F59E0B', texts:['<strong>Alex M.</strong> reached #1','New XP record set']},
+];
+let feedItems = [];
+function addFeedItem() {
+  const pool = FEED_POOL[Math.floor(Math.random()*FEED_POOL.length)];
+  feedItems.unshift({ icon:pool.icon, col:pool.col, ic:pool.ic, text:pool.texts[Math.floor(Math.random()*pool.texts.length)], time:'just now' });
+  if(feedItems.length>8) feedItems.pop();
+  document.getElementById('activityFeed').innerHTML = feedItems.map((a,i)=>`
+    <div class="activity-item ${i===0?'new-item':''}">
+      <div class="activity-icon" style="background:${a.col};"><i class="ti ${a.icon}" style="color:${a.ic};"></i></div>
+      <div><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div>
+    </div>`).join('');
+}
+for(let i=0;i<6;i++) addFeedItem();
+
+// ── MASTER UPDATE ──
+let tick = 0;
+function masterUpdate() {
+  tick++;
+  const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('lastUpdate').textContent = `Updated ${now}`;
+
+  // Evolve candles
+  evolveCandles(candlesUsers,    3,   1.2);
+  evolveCandles(candlesActivity, 6,   0.5);
+  redrawCandles();
+
+  // MRR fluctuation
+  const base = mrrPeriods[curPeriod].base;
+  mrrChart.data.datasets[0].data = base.map((v,i)=>i<base.length-1?v+Math.round((Math.random()-.5)*14):v);
+  mrrChart.update('none');
+
+  // Donut
+  const active = 35+Math.floor(Math.random()*5), trial = 7+Math.floor(Math.random()*4);
+  donutChart.data.datasets[0].data=[active,trial,0];
+  donutChart.update('none');
+  document.getElementById('donut-active').textContent = active+' × €9.99';
+  document.getElementById('donut-trial').textContent  = trial+' houses';
+
+  // Counters
+  if(Math.random()>.4){ counters.tasks++;   updateCounter('tasks',   counters.tasks); }
+  if(Math.random()>.4){ counters.emails++;  updateCounter('emails',  counters.emails); }
+  if(Math.random()>.8){ counters.complaints++; updateCounter('complaints', counters.complaints); }
+  if(Math.random()>.7){ counters.photos++;  updateCounter('photos',  counters.photos); }
+  if(Math.random()>.8){ counters.invites++; updateCounter('invites', counters.invites); }
+
+  // KPI
+  if(Math.random()>.7){ liveTenants+=Math.random()>.5?1:0; document.getElementById('val-tenants').textContent=liveTenants; document.getElementById('totalUsers').textContent=liveTenants; }
+  if(Math.random()>.85){ liveHouses+=Math.random()>.7?1:0; document.getElementById('val-houses').textContent=liveHouses; document.getElementById('val-mrr').textContent='€'+Math.round(liveHouses*9.99); }
+
+  // Card flash
+  const cards=['card-houses','card-tenants','card-mrr','card-churn'];
+  const card=document.getElementById(cards[Math.floor(Math.random()*cards.length)]);
+  card.classList.add('flash'); setTimeout(()=>card.classList.remove('flash'),600);
+
+  // Feed
+  if(Math.random()>.45) addFeedItem();
+}
+
+// ── HOUSES TABLE ──
+const HOUSES = [
+  {name:'Maple Street 14',    city:'Amsterdam', admin:'Alex M.',  tenants:5, plan:'active', joined:'Jan 2026', mrr:'€9.99'},
+  {name:'Keizersgracht 88',   city:'Amsterdam', admin:'Sara K.',  tenants:4, plan:'active', joined:'Feb 2026', mrr:'€9.99'},
+  {name:'Vondelpark Apt 3',   city:'Amsterdam', admin:'Lars V.',  tenants:6, plan:'active', joined:'Feb 2026', mrr:'€9.99'},
+  {name:'Den Haag Zuid 12',   city:'The Hague', admin:'Rosa P.',  tenants:5, plan:'active', joined:'Mar 2026', mrr:'€9.99'},
+  {name:'Eindhoven Tech 2',   city:'Eindhoven', admin:'Piotr W.', tenants:7, plan:'active', joined:'Apr 2026', mrr:'€9.99'},
+  {name:'Rotterdam Central 5',city:'Rotterdam', admin:'Jan D.',   tenants:3, plan:'trial',  joined:'Jun 2026', mrr:'—'},
+  {name:'Utrecht Dome 7',     city:'Utrecht',   admin:'Marco B.', tenants:4, plan:'trial',  joined:'Jun 2026', mrr:'—'},
+  {name:'Groningen Nord 3',   city:'Groningen', admin:'Ana M.',   tenants:3, plan:'expired',joined:'Dec 2025', mrr:'€0'},
+];
+function planBadge(p){
+  if(p==='active') return '<span class="badge badge-active"><i class="ti ti-check" style="font-size:10px;"></i> Active</span>';
+  if(p==='trial')  return '<span class="badge badge-trial"><i class="ti ti-clock" style="font-size:10px;"></i> Trial</span>';
+  return '<span class="badge badge-expired"><i class="ti ti-x" style="font-size:10px;"></i> Expired</span>';
+}
+function renderTable(data){
+  document.getElementById('tableBody').innerHTML=data.map(h=>`
+    <tr>
+      <td><div style="font-weight:600;color:white;">${h.name}</div><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:2px;">${h.city}</div></td>
+      <td>${h.admin}</td>
+      <td><span style="font-weight:600;color:white;">${h.tenants}</span></td>
+      <td>${planBadge(h.plan)}</td>
+      <td>${h.joined}</td>
+      <td style="font-weight:700;color:${h.mrr==='—'?'rgba(255,255,255,0.25)':h.mrr==='€0'?'#FF3B30':'#34C759'};">${h.mrr}</td>
+      <td><button onclick="showToast('House detail — coming soon')" style="background:rgba(255,255,255,0.05);border:0.5px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.5);padding:5px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;">View</button></td>
+    </tr>`).join('');
+}
+renderTable(HOUSES);
+function filterTable(q){ renderTable(HOUSES.filter(h=>h.name.toLowerCase().includes(q.toLowerCase())||h.admin.toLowerCase().includes(q.toLowerCase())||h.city.toLowerCase().includes(q.toLowerCase()))); }
+
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.transform='translateX(-50%) translateY(0)'; setTimeout(()=>t.style.transform='translateX(-50%) translateY(-80px)',2500); }
+
+// ── START ──
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    resizeCanvases();
+    redrawCandles();
+    setInterval(masterUpdate, 4000);
+    masterUpdate();
+  }, 100);
+});
+window.addEventListener('resize', () => { resizeCanvases(); redrawCandles(); });
+</script>
+</body>
+</html>

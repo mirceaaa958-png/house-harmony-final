@@ -1,0 +1,44 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Zone{% endblock %}
+
+{% block content %}
+{{ hm.house_subheader(house, house.id, 'zones', 'Zone curățenie') }}
+
+<div class="sec-head"><span class="sec-title">Zone curățenie (ordine rotație)</span></div>
+<div id="zonesList">
+  {% for z in zones %}
+  <div class="row-card flex" style="justify-content:space-between;" id="zone-{{ z.id }}">
+    <div class="flex"><div class="avatar" style="width:30px;height:30px;font-size:12px;">{{ loop.index }}</div><span>{{ z.name }}</span></div>
+    <div class="flex">
+      <button class="icon-btn" onclick="deleteZone({{ z.id }})" style="color:var(--red);"><i class="ti ti-trash"></i></button>
+    </div>
+  </div>
+  {% else %}
+  <div class="muted" style="padding:16px;">Nicio zonă încă.</div>
+  {% endfor %}
+</div>
+<div class="flex" style="margin-top:6px;"><input class="inp" id="newZoneInput" placeholder="Adaugă o zonă…"><button class="btn btn-primary" onclick="addZone()">Adaugă</button></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function addZone(){
+    const inp = document.getElementById('newZoneInput');
+    const name = inp.value.trim(); if(!name) return;
+    const r = await fetch('/owner/zones/add', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload(); else alert('Eroare la adăugare.');
+  }
+  async function deleteZone(id){
+    if(!confirm('Ștergi această zonă?')) return;
+    const r = await fetch('/owner/zones/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id })
+    });
+    const d = await r.json();
+    if(d.ok) document.getElementById('zone-' + id)?.remove(); else alert('Eroare.');
+  }
+</script>
+{% endblock %}

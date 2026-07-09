@@ -1,0 +1,102 @@
+{% extends "owner_base.html" %}
+{% block title %}Owner — Camere & ocupare{% endblock %}
+
+{% block extra_css %}
+<style>
+  .room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .room-card{background:var(--card);border:0.5px solid var(--border);border-radius:16px;padding:18px;}
+  .slot{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;background:var(--card-2);margin-top:8px;}
+  .slot.free{border:1.5px dashed var(--border-2);background:none;color:var(--text-3);cursor:pointer;}
+  .slot.free:hover{border-color:var(--accent);color:var(--accent);}
+  .addform{display:none;background:var(--card);border:0.5px solid var(--border-2);border-radius:14px;padding:16px;margin-bottom:18px;}
+  .addform.open{display:block;}
+  .cap-btn{width:44px;height:38px;border-radius:10px;border:1.5px solid var(--border-2);background:none;color:var(--text-2);font-weight:700;cursor:pointer;font-family:inherit;}
+  .cap-btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+  <div>
+    <h1>Camere &amp; ocupare</h1>
+    <p>Maxim 2 persoane pe cameră. Locurile libere = bani pierduți.</p>
+  </div>
+  <button class="btn btn-primary" onclick="document.getElementById('addRoom').classList.toggle('open')"><i class="ti ti-plus"></i> Adaugă cameră</button>
+</div>
+
+<!-- FORMULAR ADAUGARE (interactiv) -->
+<div class="addform" id="addRoom">
+  <div class="sec-title" style="margin-bottom:12px;">Cameră nouă</div>
+  <div class="flex" style="flex-wrap:wrap;">
+    <input class="inp" id="roomName" placeholder="Nume (ex: Camera 3, Mansardă)" style="flex:1;min-width:200px;">
+    <div class="flex" style="gap:6px;">
+      <span class="muted">Locuri:</span>
+      <button class="cap-btn on" id="cap1" onclick="setCap(1)">1</button>
+      <button class="cap-btn" id="cap2" onclick="setCap(2)">2</button>
+    </div>
+    <button class="btn btn-primary" onclick="addRoomLocal()">Adaugă</button>
+  </div>
+</div>
+
+<!-- SUMAR -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:26px;">
+  <div class="ov-card"><i class="ti ti-door" style="color:#7d7bff;font-size:20px;"></i><div class="ov-num" id="sumRooms">3</div><div class="ov-lbl">Camere</div></div>
+  <div class="ov-card"><i class="ti ti-users" style="color:var(--accent);font-size:20px;"></i><div class="ov-num" id="sumOcc">3/5</div><div class="ov-lbl">Locuri ocupate</div></div>
+  <div class="ov-card"><i class="ti ti-bed" style="color:var(--orange);font-size:20px;"></i><div class="ov-num" id="sumFree">2</div><div class="ov-lbl">Locuri libere</div></div>
+</div>
+
+<div class="sec-head"><span class="sec-title">{{ houses[0].name if houses else 'Casa mea' }}</span></div>
+
+<div class="room-grid" id="roomGrid">
+  {# date exemplu #}
+  {% for rn, cap, occ in [('Camera 1', 2, ['mircea A.','Carolina P.']), ('Camera 2', 1, ['Andrei V.']), ('Camera 3', 2, [])] %}
+  <div class="room-card">
+    <div class="flex" style="justify-content:space-between;">
+      <div style="font-weight:700;">{{ rn }}</div>
+      <span class="badge {{ 'b-green' if occ|length < cap else 'b-blue' }}">{{ occ|length }}/{{ cap }}</span>
+    </div>
+    {% for o in occ %}
+    <div class="slot"><div class="avatar-s" style="width:26px;height:26px;font-size:10px;">{{ o[:2]|upper }}</div><span style="font-size:13px;">{{ o }}</span></div>
+    {% endfor %}
+    {% for _ in range(cap - occ|length) %}
+    <div class="slot free" onclick="soon()"><i class="ti ti-plus"></i><span style="font-size:13px;">Loc liber — atribuie chirias</span></div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="muted" style="margin-top:18px;"><i class="ti ti-info-circle"></i> Interactiv cu date exemplu — camerele adăugate aici nu se salvează încă.</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let cap = 1;
+  function setCap(n){
+    cap = n;
+    document.getElementById('cap1').classList.toggle('on', n === 1);
+    document.getElementById('cap2').classList.toggle('on', n === 2);
+  }
+  function addRoomLocal(){
+    const name = document.getElementById('roomName').value.trim();
+    if(!name) return alert('Dă un nume camerei.');
+    const card = document.createElement('div');
+    card.className = 'room-card';
+    let slots = '';
+    for(let i = 0; i < cap; i++)
+      slots += '<div class="slot free" onclick="soon()"><i class="ti ti-plus"></i><span style="font-size:13px;">Loc liber — atribuie chirias</span></div>';
+    card.innerHTML = '<div class="flex" style="justify-content:space-between;"><div style="font-weight:700;"></div>'
+      + '<span class="badge b-green">0/' + cap + '</span></div>' + slots;
+    card.querySelector('div div').textContent = name;
+    document.getElementById('roomGrid').appendChild(card);
+    document.getElementById('roomName').value = '';
+    document.getElementById('addRoom').classList.remove('open');
+    // recalc sumar
+    const rooms = document.querySelectorAll('.room-card').length;
+    document.getElementById('sumRooms').textContent = rooms;
+    const free = document.querySelectorAll('.slot.free').length;
+    const occ  = document.querySelectorAll('.slot:not(.free)').length;
+    document.getElementById('sumOcc').textContent  = occ + '/' + (occ + free);
+    document.getElementById('sumFree').textContent = free;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}House Harmony — App Settings{% endblock %}
+
+{% block body %}
+<div class="main-wrapper">
+  <div class="scroll-content" style="padding-top:0;padding-left:16px;padding-right:16px;">
+
+    <div style="padding:12px 0 16px;">
+      <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.settings_subtitle }}</div>
+      <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ t.settings_title }}</div>
+    </div>
+
+    <!-- Account -->
+    <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_account }}</div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:0.5px solid #F2F2F7;">
+        <div class="avatar" style="width:44px;height:44px;background:#F2F2F7;color:#1C1C1E;font-size:15px;font-weight:700;">{{ me.name[:2].upper() }}</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:600;color:#1C1C1E;">{{ me.name }}</div>
+          <div style="font-size:13px;color:#8E8E93;margin-top:2px;">{{ me.email }}</div>
+        </div>
+      </div>
+      <a href="/profile" style="display:flex;align-items:center;gap:12px;padding:14px 20px;text-decoration:none;">
+        <i class="ti ti-user-edit" style="font-size:20px;color:#636366;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_edit_profile }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+      </a>
+    </div>
+
+    <!-- Vacation mode -->
+    <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_vacation }}</div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;" id="vacationCard">
+      {% if me.on_vacation and (not me.vacation_until or me.vacation_until >= today_str) %}
+      <!-- Currently on vacation -->
+      <div style="padding:16px 20px;border-bottom:0.5px solid #F2F2F7;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <span style="font-size:22px;">🏖</span>
+          <div>
+            <div style="font-size:15px;font-weight:600;color:#1C1C1E;">{{ t.settings_on_vacation }}</div>
+            {% if me.vacation_until %}
+            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ t.settings_back_on }} {{ me.vacation_until }}</div>
+            {% else %}
+            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ t.settings_no_return }}</div>
+            {% endif %}
+          </div>
+          <span class="pill pill-orange" style="margin-left:auto;">{{ t.lbl_away }}</span>
+        </div>
+        <div style="font-size:12px;color:#8E8E93;line-height:1.5;">{{ t.settings_vacation_desc }}</div>
+      </div>
+      <button onclick="clearVacation()" style="width:100%;padding:14px 20px;background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;color:#FF3B30;font-family:inherit;text-align:left;display:flex;align-items:center;gap:8px;">
+        <i class="ti ti-home-move" style="font-size:18px;"></i> {{ t.settings_im_back }}
+      </button>
+      {% else %}
+      <!-- Not on vacation -->
+      <div style="padding:16px 20px;border-bottom:0.5px solid #F2F2F7;">
+        <div style="font-size:14px;font-weight:600;color:#1C1C1E;margin-bottom:4px;">{{ t.settings_going_away }}</div>
+        <div style="font-size:12px;color:#8E8E93;line-height:1.5;">{{ t.settings_going_away_desc }}</div>
+      </div>
+      <div style="padding:14px 20px;border-bottom:0.5px solid #F2F2F7;">
+        <label style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:8px;">{{ t.settings_return_date }}</label>
+        <input type="date" id="vacationUntil" class="input-field" style="font-size:14px;padding:11px 14px;"
+          min="{{ tomorrow_str }}" />
+      </div>
+      <button onclick="setVacation()" style="width:100%;padding:14px 20px;background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;color:#FF9500;font-family:inherit;text-align:left;display:flex;align-items:center;gap:8px;">
+        <i class="ti ti-plane" style="font-size:18px;"></i> {{ t.settings_set_vacation }}
+      </button>
+      {% endif %}
+    </div>
+
+    <!-- Notifications -->
+    <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_notifications }}</div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+      {% for label, desc in [(t.settings_notif_tasks, t.settings_notif_tasks_desc),(t.settings_notif_msgs, t.settings_notif_msgs_desc),(t.settings_notif_complaints, t.settings_notif_complaints_desc)] %}
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:{% if not loop.last %}0.5px solid #F2F2F7{% else %}none{% endif %};">
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ label }}</div>
+          <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ desc }}</div>
+        </div>
+        <label style="position:relative;display:inline-block;width:44px;height:26px;">
+          <input type="checkbox" checked style="opacity:0;width:0;height:0;" onchange="savePref(this)">
+          <span style="position:absolute;inset:0;border-radius:26px;background:#34C759;cursor:pointer;transition:background 0.2s;"></span>
+          <span style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></span>
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Appearance -->
+    <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_appearance }}</div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;" onclick="toggleDark()" style="cursor:pointer;">
+        <i class="ti ti-moon" id="apDarkIcon" style="font-size:20px;color:#636366;"></i>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.settings_dark_mode }}</div>
+          <div style="font-size:12px;color:#8E8E93;margin-top:2px;" id="apDarkDesc">Off</div>
+        </div>
+        <label style="position:relative;display:inline-block;width:44px;height:26px;pointer-events:none;">
+          <span id="apDarkTrack" style="position:absolute;inset:0;border-radius:26px;background:#E5E5EA;transition:background 0.2s;"></span>
+          <span id="apDarkThumb" style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></span>
+        </label>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;cursor:pointer;" onclick="toggleCompact()">
+        <i class="ti ti-layout-list" style="font-size:20px;color:#636366;"></i>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.settings_compact }}</div>
+          <div style="font-size:12px;color:#8E8E93;margin-top:2px;" id="apCompactDesc">Off</div>
+        </div>
+        <label style="position:relative;display:inline-block;width:44px;height:26px;pointer-events:none;">
+          <span id="apCompactTrack" style="position:absolute;inset:0;border-radius:26px;background:#E5E5EA;transition:background 0.2s;"></span>
+          <span id="apCompactThumb" style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:white;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Privacy & Legal -->
+    <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_legal }}</div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+      <a href="/privacy" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;text-decoration:none;">
+        <i class="ti ti-shield-check" style="font-size:20px;color:#636366;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_privacy }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+      </a>
+      <a href="/terms" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;text-decoration:none;">
+        <i class="ti ti-file-description" style="font-size:20px;color:#636366;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_terms }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+      </a>
+      <a href="/gdpr/export" style="display:flex;align-items:center;gap:12px;padding:14px 20px;text-decoration:none;">
+        <i class="ti ti-download" style="font-size:20px;color:#636366;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_gdpr }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+      </a>
+    </div>
+
+    <div style="text-align:center;padding:8px 0 20px;">
+      <div style="font-size:12px;color:#C7C7CC;font-weight:500;">House Harmony v1.0</div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function setVacation() {
+  const until = document.getElementById('vacationUntil')?.value;
+  if(!until) { showToast('{{ t.settings_toast_pick_date }}'); return; }
+  const r = await fetch('/vacation/set', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({until})
+  });
+  const d = await r.json();
+  if(d.ok) { showToast('{{ t.settings_toast_vacation_on }}'); setTimeout(() => location.reload(), 1200); }
+}
+
+async function clearVacation() {
+  const r = await fetch('/vacation/clear', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+  const d = await r.json();
+  if(d.ok) { showToast('{{ t.settings_toast_back_home }}'); setTimeout(() => location.reload(), 1200); }
+}
+
+function savePref(el) {
+  const track = el.nextElementSibling;
+  const thumb = track.nextElementSibling;
+  if(el.checked) {
+    track.style.background = '#34C759';
+    thumb.style.transform = 'translateX(0)';
+  } else {
+    track.style.background = '#E5E5EA';
+    thumb.style.transform = 'translateX(18px)';
+  }
+}
+// Init toggle positions
+document.querySelectorAll('input[type=checkbox]').forEach(cb => {
+  const thumb = cb.nextElementSibling.nextElementSibling;
+  if(!cb.checked) { cb.nextElementSibling.style.background='#E5E5EA'; thumb.style.transform='translateX(18px)'; }
+});
+
+// Sync appearance toggles with localStorage state
+function syncAppearanceToggles() {
+  const dark    = localStorage.getItem('hh_dark')    === 'true';
+  const compact = localStorage.getItem('hh_compact') === 'true';
+
+  document.getElementById('apDarkTrack').style.background  = dark    ? '#34C759' : '#E5E5EA';
+  document.getElementById('apDarkThumb').style.transform   = dark    ? 'translateX(18px)' : 'translateX(0)';
+  document.getElementById('apDarkIcon').className          = dark    ? 'ti ti-sun' : 'ti ti-moon';
+  document.getElementById('apDarkDesc').textContent        = dark    ? 'On' : 'Off';
+
+  document.getElementById('apCompactTrack').style.background = compact ? '#34C759' : '#E5E5EA';
+  document.getElementById('apCompactThumb').style.transform  = compact ? 'translateX(18px)' : 'translateX(0)';
+  document.getElementById('apCompactDesc').textContent       = compact ? 'On' : 'Off';
+}
+
+// Override toggleDark/toggleCompact to also sync this page's toggles
+const _origToggleDark    = window.toggleDark;
+const _origToggleCompact = window.toggleCompact;
+window.toggleDark = function() {    _origToggleDark();    syncAppearanceToggles(); };
+window.toggleCompact = function() { _origToggleCompact(); syncAppearanceToggles(); };
+
+syncAppearanceToggles();
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "owner_base.html" %}
+{% block title %}Owner — Financiar{% endblock %}
+
+{% block extra_css %}
+<style>
+  .fin-bar{height:10px;border-radius:99px;background:var(--card-2);overflow:hidden;margin-top:8px;}
+  .fin-fill{height:100%;border-radius:99px;}
+  .fin-row{display:flex;justify-content:space-between;font-size:13px;margin-top:14px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+  <div>
+    <h1>Financiar</h1>
+    <p>Cât îți aduce fiecare casă, după cheltuieli.</p>
+  </div>
+  <div class="flex" style="gap:8px;">
+    <button class="btn btn-ghost btn-sm" onclick="chgMonth(-1)"><i class="ti ti-chevron-left"></i></button>
+    <span id="monthLbl" style="font-size:14px;font-weight:700;min-width:110px;text-align:center;">{{ ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'][current_month_index] }} {{ current_year }}</span>
+    <button class="btn btn-ghost btn-sm" onclick="chgMonth(1)"><i class="ti ti-chevron-right"></i></button>
+  </div>
+</div>
+
+<!-- TOTALURI -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:26px;">
+  <div class="ov-card"><i class="ti ti-arrow-down-left" style="color:var(--text-2);font-size:20px;"></i><div class="ov-num">€450</div><div class="ov-lbl">Venituri (chirii)</div></div>
+  <div class="ov-card"><i class="ti ti-arrow-up-right" style="color:var(--text-2);font-size:20px;"></i><div class="ov-num">€130</div><div class="ov-lbl">Cheltuieli</div></div>
+  <div class="ov-card"><i class="ti ti-trending-up" style="color:var(--text-2);font-size:20px;"></i><div class="ov-num">+€320</div><div class="ov-lbl">Profit net</div></div>
+</div>
+
+<div class="sec-head"><span class="sec-title">Pe fiecare casă</span></div>
+
+{# date exemplu #}
+{% for hn, inc, exp in [(houses[0].name if houses else 'Casa mea', 450, 130)] %}
+<div class="row-card" style="padding:20px;">
+  <div class="flex" style="justify-content:space-between;">
+    <div style="font-weight:700;"><i class="ti ti-home" style="color:var(--accent);"></i> {{ hn }}</div>
+    <span class="badge b-green">+€{{ inc - exp }} profit</span>
+  </div>
+
+  <div class="fin-row"><span class="muted">Venituri — chirii încasate</span><span style="font-weight:700;color:var(--accent);">€{{ inc }}</span></div>
+  <div class="fin-bar"><div class="fin-fill" style="width:100%;background:var(--accent);"></div></div>
+
+  <div class="fin-row"><span class="muted">Cheltuieli — utilități, mentenanță</span><span style="font-weight:700;color:var(--red);">−€{{ exp }}</span></div>
+  <div class="fin-bar"><div class="fin-fill" style="width:{{ (exp / inc * 100)|int }}%;background:var(--red);"></div></div>
+
+  <div style="border-top:0.5px solid var(--border);margin-top:16px;padding-top:12px;" class="muted">
+    Detaliu cheltuieli: Curent €90 · Mentenanță €40
+  </div>
+</div>
+{% endfor %}
+
+<div class="muted" style="margin-top:18px;"><i class="ti ti-info-circle"></i> Cifrele vor veni automat din Chirii &amp; plăți + Bills + Mentenanță când conectăm datele.</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const MONTHS = ['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+  let m = {{ current_month_index }}, y = {{ current_year }};
+  document.getElementById('monthLbl').textContent = MONTHS[m] + ' ' + y;
+  function chgMonth(d){
+    m += d; if(m < 0){ m = 11; y--; } if(m > 11){ m = 0; y++; }
+    document.getElementById('monthLbl').textContent = MONTHS[m] + ' ' + y;
+  }
+</script>
+{% endblock %}

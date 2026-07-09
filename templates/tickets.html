@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}House Harmony — Maintenance{% endblock %}
+
+{% block extra_style %}
+.tk-input { width:100%; border:1.5px solid var(--border); border-radius:14px; padding:13px 16px; font-size:14px; font-family:inherit; outline:none; background:var(--input-bg); color:var(--text); }
+.tk-input:focus { border-color:var(--text); }
+.tk-badge { font-size:10px; font-weight:700; padding:3px 10px; border-radius:99px; flex-shrink:0; }
+.tk-open        { background:rgba(255,59,48,0.12);  color:#FF3B30; }
+.tk-in_progress { background:rgba(255,149,0,0.12);  color:#FF9500; }
+.tk-resolved    { background:rgba(52,199,89,0.12);  color:#34C759; }
+{% endblock %}
+
+{% block body %}
+<div class="main-wrapper">
+  <div class="scroll-content" style="padding-left:16px;padding-right:16px;padding-top:0;">
+
+    <!-- HEADER -->
+    <div style="padding:20px 0 20px;">
+      <div style="font-size:13px;color:var(--text-3);font-weight:500;margin-bottom:3px;">Something broken?</div>
+      <div style="font-size:26px;font-weight:700;color:var(--text);letter-spacing:-0.5px;">Maintenance</div>
+    </div>
+
+    <!-- NEW TICKET -->
+    <div class="card" style="padding:18px;margin-bottom:16px;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:12px;">Report an issue</div>
+      <input class="tk-input" id="tkTitle" maxlength="80" placeholder="What's broken? (e.g. Boiler not heating)" style="margin-bottom:10px;" oninput="tkValidate()">
+      <textarea class="tk-input" id="tkDesc" rows="3" placeholder="Details (optional) — where, since when, how bad…" style="resize:none;line-height:1.5;margin-bottom:12px;"></textarea>
+      <button class="btn-primary" id="tkBtn" onclick="tkSubmit()" disabled>
+        <i class="ti ti-tool" style="font-size:17px;"></i> Send ticket
+      </button>
+    </div>
+
+    <!-- TICKET LIST -->
+    <div class="section-label" style="margin-bottom:10px;padding-left:4px;">House tickets ({{ tickets|length }})</div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:24px;">
+      {% for tk in tickets %}
+      <div style="padding:14px 18px;border-bottom:0.5px solid #F2F2F7;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="flex:1;min-width:0;font-size:14px;font-weight:600;color:#1C1C1E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ tk.title }}</div>
+          <span class="tk-badge tk-{{ tk.status }}">
+            {% if tk.status == 'open' %}Open{% elif tk.status == 'in_progress' %}In progress{% else %}Resolved{% endif %}
+          </span>
+        </div>
+        {% if tk.description %}
+        <div style="font-size:13px;color:#636366;margin-top:5px;line-height:1.5;">{{ tk.description }}</div>
+        {% endif %}
+        <div style="font-size:11px;color:#8E8E93;margin-top:6px;">
+          {{ tk.reporter or 'Unknown' }} · {{ tk.created_at[:10] if tk.created_at else '' }}
+          {% if tk.status == 'resolved' and tk.cost %} · Cost: €{{ "%.2f"|format(tk.cost) }}{% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div style="padding:32px;text-align:center;">
+        <i class="ti ti-tool" style="font-size:36px;color:#C7C7CC;display:block;margin-bottom:8px;"></i>
+        <div style="font-size:14px;color:#8E8E93;">Nothing reported yet. All good! 🎉</div>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function tkValidate() {
+  document.getElementById('tkBtn').disabled = document.getElementById('tkTitle').value.trim().length < 3;
+}
+async function tkSubmit() {
+  const btn = document.getElementById('tkBtn');
+  btn.disabled = true;
+  const r = await fetch('/tickets/add', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      title: document.getElementById('tkTitle').value.trim(),
+      description: document.getElementById('tkDesc').value.trim()
+    })
+  });
+  const d = await r.json();
+  if (d.ok) { showToast('Ticket sent'); setTimeout(() => location.reload(), 700); }
+  else { showToast('Error — try again'); btn.disabled = false; }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "owner_base.html" %}
+{% block title %}Owner — Setări{% endblock %}
+
+{% block extra_css %}
+<style>
+  .set-group{background:var(--card);border:0.5px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:18px;max-width:680px;}
+  .set-row{display:flex;align-items:center;gap:14px;padding:15px 18px;border-bottom:0.5px solid var(--border);}
+  .set-row:last-child{border-bottom:none;}
+  .set-row i.lead{font-size:19px;color:var(--text-2);width:22px;text-align:center;}
+  .set-name{font-size:14px;font-weight:600;}
+  .set-desc{font-size:12px;color:var(--text-2);margin-top:2px;}
+  .set-ctrl{margin-left:auto;flex-shrink:0;}
+  select.inp{padding:8px 12px;font-size:13px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Setări</h1>
+  <p>Setările consolei — cum arată și când te anunță.</p>
+</div>
+
+<!-- ASPECT -->
+<div class="sec-head"><span class="sec-title">Aspect</span></div>
+<div class="set-group">
+  <div class="set-row">
+    <i class="ti ti-moon lead"></i>
+    <div><div class="set-name">Temă</div><div class="set-desc">Cum arată consola</div></div>
+    <select class="inp set-ctrl" data-set="theme">
+      <option value="dark" selected>Dark</option>
+      <option value="light">Light (în curând)</option>
+      <option value="system">După sistem</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <i class="ti ti-layout-list lead"></i>
+    <div><div class="set-name">Vizualizare compactă</div><div class="set-desc">Mai multe rânduri pe ecran — util la multe case</div></div>
+    <div class="toggle set-ctrl" data-set="compact" onclick="flip(this)"></div>
+  </div>
+  <div class="set-row">
+    <i class="ti ti-language lead"></i>
+    <div><div class="set-name">Limbă</div><div class="set-desc">Limba consolei</div></div>
+    <select class="inp set-ctrl" data-set="lang">
+      <option value="en" selected>English</option><option value="nl">Nederlands</option>
+      <option value="de">Deutsch</option><option value="fr">Français</option>
+    </select>
+  </div>
+</div>
+
+<!-- REGIONAL -->
+<div class="sec-head"><span class="sec-title">Regional &amp; format</span></div>
+<div class="set-group">
+  <div class="set-row">
+    <i class="ti ti-currency-euro lead"></i>
+    <div><div class="set-name">Monedă</div><div class="set-desc">Folosită în Chirii, Bills, Financiar</div></div>
+    <select class="inp set-ctrl" data-set="currency">
+      <option value="eur" selected>€ Euro</option><option value="ron">lei RON</option><option value="gbp">£ GBP</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <i class="ti ti-calendar lead"></i>
+    <div><div class="set-name">Format dată</div></div>
+    <select class="inp set-ctrl" data-set="datefmt">
+      <option value="dmy" selected>31.12.2026</option><option value="ymd">2026-12-31</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <i class="ti ti-calendar-week lead"></i>
+    <div><div class="set-name">Prima zi a săptămânii</div></div>
+    <select class="inp set-ctrl" data-set="weekstart">
+      <option value="mon" selected>Luni</option><option value="sun">Duminică</option>
+    </select>
+  </div>
+</div>
+
+<!-- NOTIFICARI -->
+<div class="sec-head"><span class="sec-title">Notificări email</span></div>
+<div class="set-group">
+  {% for key, icon, name, desc, on in [
+     ('n_complaint','ti-message-report','Reclamație nouă','Când un chirias depune o reclamație', true),
+     ('n_join','ti-user-plus','Cerere de intrare','Când cineva vrea să intre cu codul casei', true),
+     ('n_rent','ti-cash','Chirie restantă','Când un chirias nu a plătit la timp', true),
+     ('n_maint','ti-tool','Sesizare mentenanță','Când se raportează o defecțiune', true),
+     ('n_weekly','ti-mail','Rezumat săptămânal','Un email cu situația tuturor caselor', false)] %}
+  <div class="set-row">
+    <i class="ti {{ icon }} lead"></i>
+    <div><div class="set-name">{{ name }}</div><div class="set-desc">{{ desc }}</div></div>
+    <div class="toggle set-ctrl {{ 'on' if on }}" data-set="{{ key }}" onclick="flip(this)"></div>
+  </div>
+  {% endfor %}
+  <div class="set-row">
+    <i class="ti ti-file-text lead"></i>
+    <div><div class="set-name">Contract care expiră</div><div class="set-desc">Cu câte zile înainte să fii anunțat</div></div>
+    <select class="inp set-ctrl" data-set="contract_days">
+      <option value="7">7 zile</option><option value="14" selected>14 zile</option><option value="30">30 zile</option>
+    </select>
+  </div>
+</div>
+
+<!-- COMPORTAMENT -->
+<div class="sec-head"><span class="sec-title">Comportament</span></div>
+<div class="set-group">
+  <div class="set-row">
+    <i class="ti ti-home lead"></i>
+    <div><div class="set-name">Pagina de start</div><div class="set-desc">Unde ajungi după login</div></div>
+    <select class="inp set-ctrl" data-set="startpage">
+      <option value="home" selected>Acasă</option><option value="lasthouse">Ultima casă vizitată</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <i class="ti ti-shield-check lead"></i>
+    <div><div class="set-name">Confirmare la acțiuni periculoase</div><div class="set-desc">Întreabă înainte de: scoate chirias, resetează XP</div></div>
+    <div class="toggle set-ctrl on" data-set="confirm_danger" onclick="flip(this)"></div>
+  </div>
+</div>
+
+<!-- SECURITATE -->
+<div class="sec-head"><span class="sec-title">Securitate</span></div>
+<div class="set-group">
+  <div class="set-row" style="cursor:pointer;" onclick="soon()">
+    <i class="ti ti-key lead"></i>
+    <div><div class="set-name">Schimbă parola</div></div>
+    <i class="ti ti-chevron-right set-ctrl" style="color:var(--text-3);"></i>
+  </div>
+  <div class="set-row" style="cursor:pointer;" onclick="soon()">
+    <i class="ti ti-devices lead"></i>
+    <div><div class="set-name">Sesiuni active</div><div class="set-desc">Deconectează alte dispozitive</div></div>
+    <i class="ti ti-chevron-right set-ctrl" style="color:var(--text-3);"></i>
+  </div>
+</div>
+
+<div class="muted" style="max-width:680px;"><i class="ti ti-info-circle"></i> Alegerile se rețin în browser deocamdată — salvarea în cont vine când conectăm datele.</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Interactiv: toggle-urile comuta si se retin local (localStorage), fara backend.
+  const KEY = 'hh_owner_settings';
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+
+  document.querySelectorAll('[data-set]').forEach(el => {
+    const k = el.dataset.set;
+    if(el.classList.contains('toggle')){
+      if(k in saved) el.classList.toggle('on', !!saved[k]);
+    } else {
+      if(k in saved) el.value = saved[k];
+      el.addEventListener('change', () => save(k, el.value));
+    }
+  });
+
+  function flip(el){
+    el.classList.toggle('on');
+    save(el.dataset.set, el.classList.contains('on'));
+  }
+  function save(k, v){
+    saved[k] = v;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+  }
+</script>
+{% endblock %}

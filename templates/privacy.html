@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>House Harmony — Privacy Policy</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; margin:0; padding:0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #F2F2F7; min-height: 100vh; padding: 0 0 60px;
+    }
+    .topbar {
+      position: sticky; top: 0;
+      background: rgba(242,242,247,0.88);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 0.5px solid rgba(0,0,0,0.08);
+      padding: 14px 20px; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .back-btn {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 15px; font-weight: 600; color: #1C1C1E;
+      text-decoration: none; background: none; border: none; cursor: pointer;
+    }
+    .lang-btn {
+      background: white; border: 0.5px solid #E5E5EA;
+      border-radius: 10px; padding: 6px 12px;
+      font-size: 12px; font-weight: 600; color: #1C1C1E;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+      position: relative;
+    }
+    .lang-dropdown {
+      position: absolute; top: 38px; right: 0;
+      background: white; border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.12);
+      overflow: hidden; z-index: 200; min-width: 130px; display: none;
+    }
+    .lang-dropdown.open { display: block; }
+    .lang-opt {
+      display: flex; align-items: center; gap: 8px;
+      padding: 11px 14px; font-size: 13px; cursor: pointer;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .lang-opt:hover { background: #F5F5F7; }
+    .lang-opt.active { font-weight: 600; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 28px 20px; }
+    .hero {
+      background: #1C1C1E; border-radius: 24px;
+      padding: 28px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .hero-icon {
+      width: 52px; height: 52px; border-radius: 16px;
+      background: rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .section-card {
+      background: white; border-radius: 20px;
+      padding: 20px 22px; margin-bottom: 12px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+    .section-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    .section-num {
+      width: 28px; height: 28px; border-radius: 9px;
+      background: #1C1C1E; color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .section-title { font-size: 15px; font-weight: 700; color: #1C1C1E; }
+    .section-body { font-size: 14px; color: #636366; line-height: 1.65; }
+    .section-body ul { margin: 10px 0 0 18px; }
+    .section-body li { margin-bottom: 6px; }
+    .section-body strong { color: #1C1C1E; font-weight: 600; }
+    .data-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 0.5px solid #F2F2F7;
+    }
+    .data-row:last-child { border-bottom: none; }
+    .data-icon { font-size: 16px; color: #8E8E93; flex-shrink: 0; margin-top: 1px; }
+    .data-label { font-size: 13px; font-weight: 600; color: #1C1C1E; }
+    .data-note  { font-size: 12px; color: #8E8E93; margin-top: 2px; }
+    .right-pill {
+      margin-left: auto; font-size: 11px; font-weight: 600;
+      padding: 3px 9px; border-radius: 99px; flex-shrink: 0;
+    }
+    .pill-green { background: #E8F5E9; color: #1B5E20; }
+    .pill-red   { background: #FFEBEE; color: #B71C1C; }
+    .contact-card {
+      background: #F2F2F7; border-radius: 16px;
+      padding: 16px 18px; margin-top: 10px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .updated { font-size: 12px; color: #8E8E93; text-align: center; margin-top: 16px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="javascript:history.back()" class="back-btn">
+    <i class="ti ti-arrow-left" style="font-size:18px;"></i>
+    <span id="backLabel">Back</span>
+  </a>
+  <div style="position:relative;">
+    <button class="lang-btn" onclick="toggleLang()" id="langBtn">
+      <i class="ti ti-world" style="font-size:13px;"></i>
+      <span id="langLabel">EN</span>
+    </button>
+    <div class="lang-dropdown" id="langDropdown">
+      <button class="lang-opt active" onclick="setLang('en')">🇬🇧 English</button>
+      <button class="lang-opt" onclick="setLang('nl')">🇳🇱 Nederlands</button>
+      <button class="lang-opt" onclick="setLang('de')">🇩🇪 Deutsch</button>
+      <button class="lang-opt" onclick="setLang('fr')">🇫🇷 Français</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="hero-icon">
+      <i class="ti ti-shield-check" style="font-size:26px;color:white;"></i>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.82);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:5px;" id="heroSub">Privacy Policy</div>
+      <div style="font-size:20px;font-weight:700;color:white;letter-spacing:-0.3px;" id="heroTitle">How we protect your data</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.82);margin-top:4px;">GDPR compliant · House Harmony</div>
+    </div>
+  </div>
+
+  <!-- 1. WHO -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <div class="section-title" id="s1title">Who is responsible for your data?</div>
+    </div>
+    <div class="section-body" id="s1body">
+      House Harmony is a personal project operated by its creator. For questions about your data, contact us at the email below. We act as the <strong>Data Controller</strong> under GDPR (EU) 2016/679.
+    </div>
+    <div class="contact-card">
+      <i class="ti ti-mail" style="font-size:18px;color:#1C1C1E;"></i>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#1C1C1E;">privacy@househarmony.app</div>
+        <div style="font-size:12px;color:#8E8E93;">We respond within 30 days</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. WHAT DATA -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <div class="section-title" id="s2title">What data do we collect?</div>
+    </div>
+    <div class="section-body">
+      <div class="data-row">
+        <i class="ti ti-user data-icon"></i>
+        <div>
+          <div class="data-label" id="d1label">Name</div>
+          <div class="data-note" id="d1note">To identify you in the house dashboard</div>
+        </div>
+        <span class="right-pill pill-red" id="d1req">Required</span>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-mail data-icon"></i>
+        <div>
+          <div class="data-label" id="d2label">Email address</div>
+          <div class="data-note" id="d2note">For login and receiving urgent notifications</div>
+        </div>
+        <span class="right-pill pill-red" id="d2req">Required</span>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-phone data-icon"></i>
+        <div>
+          <div class="data-label" id="d3label">Phone number</div>
+          <div class="data-note" id="d3note">Optional — visible only to house admin</div>
+        </div>
+        <span class="right-pill pill-green" id="d3req">Optional</span>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-home data-icon"></i>
+        <div>
+          <div class="data-label" id="d4label">House address</div>
+          <div class="data-note" id="d4note">To identify which house you belong to</div>
+        </div>
+        <span class="right-pill pill-red" id="d4req">Required</span>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-camera data-icon"></i>
+        <div>
+          <div class="data-label" id="d5label">Task photos</div>
+          <div class="data-note" id="d5note">Photos of shared spaces — stored locally, not in cloud</div>
+        </div>
+        <span class="right-pill pill-green" id="d5req">If enabled</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. WHY -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <div class="section-title" id="s3title">Why do we use your data?</div>
+    </div>
+    <div class="section-body" id="s3body">
+      We use your data exclusively to operate House Harmony:
+      <ul>
+        <li id="w1">Managing cleaning and trash schedules</li>
+        <li id="w2">Sending urgent complaint notifications by email</li>
+        <li id="w3">Calculating XP scores and displaying the leaderboard</li>
+        <li id="w4">Sending your invitation link to join a house</li>
+      </ul>
+      <br>We <strong>never</strong> sell, share, or use your data for advertising purposes.
+    </div>
+  </div>
+
+  <!-- 4. ANONYMOUS COMPLAINTS -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <div class="section-title" id="s4title">Anonymous complaints</div>
+    </div>
+    <div class="section-body" id="s4body">
+      When you submit a complaint, <strong>your identity is never stored</strong> in connection with it. We do not log IP addresses. Timestamps are rounded to the nearest hour. Even the house admin cannot identify who submitted a complaint.
+    </div>
+  </div>
+
+  <!-- 5. RIGHTS -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <div class="section-title" id="s5title">Your rights (GDPR)</div>
+    </div>
+    <div class="section-body">
+      <div class="data-row">
+        <i class="ti ti-eye data-icon"></i>
+        <div>
+          <div class="data-label" id="r1label">Right to access</div>
+          <div class="data-note" id="r1note">Request a copy of all your stored data</div>
+        </div>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-download data-icon"></i>
+        <div>
+          <div class="data-label" id="r2label">Right to portability (Art. 20)</div>
+          <div class="data-note" id="r2note">Export your data as JSON from your profile</div>
+        </div>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-trash data-icon"></i>
+        <div>
+          <div class="data-label" id="r3label">Right to erasure (Art. 17)</div>
+          <div class="data-note" id="r3note">Delete all your data permanently from your profile</div>
+        </div>
+      </div>
+      <div class="data-row">
+        <i class="ti ti-edit data-icon"></i>
+        <div>
+          <div class="data-label" id="r4label">Right to rectification</div>
+          <div class="data-note" id="r4note">Update your name, email or phone at any time</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. RETENTION -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <div class="section-title" id="s6title">How long do we keep your data?</div>
+    </div>
+    <div class="section-body" id="s6body">
+      Your data is kept for as long as you are an active member of a house on House Harmony. When you leave a house or request deletion, <strong>all your personal data is permanently deleted</strong> within 24 hours. Task history is anonymized, not deleted, to preserve house records.
+    </div>
+  </div>
+
+  <!-- 7. COOKIES -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <div class="section-title" id="s7title">Cookies</div>
+    </div>
+    <div class="section-body" id="s7body">
+      We only use a <strong>session cookie</strong> to keep you logged in. No tracking cookies, no advertising cookies, no third-party analytics. Your language preference is stored in your browser's local storage only.
+    </div>
+  </div>
+
+  <div class="updated" id="updatedLabel">Last updated: June 2026 · Version 1.0</div>
+</div>
+
+<script>
+const T = {
+  en: {
+    back:'Back', heroSub:'Privacy Policy', heroTitle:'How we protect your data',
+    s1title:'Who is responsible for your data?',
+    s1body:'House Harmony is a personal project operated by its creator. For questions about your data, contact us at the email below. We act as the <strong>Data Controller</strong> under GDPR (EU) 2016/679.',
+    s2title:'What data do we collect?',
+    d1label:'Name', d1note:'To identify you in the house dashboard', d1req:'Required',
+    d2label:'Email address', d2note:'For login and receiving urgent notifications', d2req:'Required',
+    d3label:'Phone number', d3note:'Optional — visible only to house admin', d3req:'Optional',
+    d4label:'House address', d4note:'To identify which house you belong to', d4req:'Required',
+    d5label:'Task photos', d5note:'Photos of shared spaces — stored locally, not in cloud', d5req:'If enabled',
+    s3title:'Why do we use your data?',
+    s3body:'We use your data exclusively to operate House Harmony:',
+    w1:'Managing cleaning and trash schedules', w2:'Sending urgent complaint notifications by email',
+    w3:'Calculating XP scores and displaying the leaderboard', w4:'Sending your invitation link to join a house',
+    s4title:'Anonymous complaints',
+    s4body:'When you submit a complaint, <strong>your identity is never stored</strong> in connection with it. We do not log IP addresses. Timestamps are rounded to the nearest hour. Even the house admin cannot identify who submitted a complaint.',
+    s5title:'Your rights (GDPR)',
+    r1label:'Right to access', r1note:'Request a copy of all your stored data',
+    r2label:'Right to portability (Art. 20)', r2note:'Export your data as JSON from your profile',
+    r3label:'Right to erasure (Art. 17)', r3note:'Delete all your data permanently from your profile',
+    r4label:'Right to rectification', r4note:'Update your name, email or phone at any time',
+    s6title:'How long do we keep your data?',
+    s6body:'Your data is kept for as long as you are an active member of a house on House Harmony. When you leave a house or request deletion, <strong>all your personal data is permanently deleted</strong> within 24 hours.',
+    s7title:'Cookies',
+    s7body:'We only use a <strong>session cookie</strong> to keep you logged in. No tracking cookies, no advertising cookies, no third-party analytics.',
+    updatedLabel:'Last updated: June 2026 · Version 1.0',
+  },
+  nl: {
+    back:'Terug', heroSub:'Privacybeleid', heroTitle:'Hoe we uw gegevens beschermen',
+    s1title:'Wie is verantwoordelijk voor uw gegevens?',
+    s1body:'House Harmony is een persoonlijk project. Voor vragen over uw gegevens kunt u contact met ons opnemen via onderstaand e-mailadres. Wij treden op als <strong>Verwerkingsverantwoordelijke</strong> onder AVG (EU) 2016/679.',
+    s2title:'Welke gegevens verzamelen wij?',
+    d1label:'Naam', d1note:'Om u te identificeren in het huisdashboard', d1req:'Verplicht',
+    d2label:'E-mailadres', d2note:'Voor inloggen en dringende meldingen', d2req:'Verplicht',
+    d3label:'Telefoonnummer', d3note:'Optioneel — alleen zichtbaar voor huisbeheerder', d3req:'Optioneel',
+    d4label:'Huisadres', d4note:'Om te bepalen bij welk huis u hoort', d4req:'Verplicht',
+    d5label:'Taalfoto\'s', d5note:'Foto\'s van gedeelde ruimtes — lokaal opgeslagen', d5req:'Indien ingeschakeld',
+    s3title:'Waarom gebruiken wij uw gegevens?',
+    s3body:'Wij gebruiken uw gegevens uitsluitend voor het beheren van House Harmony:',
+    w1:'Schoonmaak- en afvalschema\'s beheren', w2:'Urgente klachtmeldingen per e-mail sturen',
+    w3:'XP-scores berekenen en het klassement tonen', w4:'Uw uitnodigingslink verzenden',
+    s4title:'Anonieme klachten',
+    s4body:'Wanneer u een klacht indient, wordt <strong>uw identiteit nooit opgeslagen</strong>. Wij loggen geen IP-adressen. Tijdstempels worden afgerond op het dichtstbijzijnde uur.',
+    s5title:'Uw rechten (AVG)',
+    r1label:'Recht op inzage', r1note:'Verzoek om een kopie van al uw opgeslagen gegevens',
+    r2label:'Recht op gegevensoverdraagbaarheid (Art. 20)', r2note:'Exporteer uw gegevens als JSON via uw profiel',
+    r3label:'Recht op verwijdering (Art. 17)', r3note:'Verwijder al uw gegevens permanent via uw profiel',
+    r4label:'Recht op rectificatie', r4note:'Werk uw naam, e-mail of telefoonnummer op elk moment bij',
+    s6title:'Hoe lang bewaren wij uw gegevens?',
+    s6body:'Uw gegevens worden bewaard zolang u actief lid bent van een huis. Bij vertrek of verzoek tot verwijdering worden <strong>alle persoonlijke gegevens permanent verwijderd</strong> binnen 24 uur.',
+    s7title:'Cookies',
+    s7body:'Wij gebruiken alleen een <strong>sessiecookie</strong> om u ingelogd te houden. Geen trackingcookies, geen advertentiecookies, geen analyses van derden.',
+    updatedLabel:'Laatst bijgewerkt: juni 2026 · Versie 1.0',
+  },
+  de: {
+    back:'Zurück', heroSub:'Datenschutzrichtlinie', heroTitle:'Wie wir Ihre Daten schützen',
+    s1title:'Wer ist für Ihre Daten verantwortlich?',
+    s1body:'House Harmony ist ein persönliches Projekt. Für Fragen zu Ihren Daten kontaktieren Sie uns unter der unten angegebenen E-Mail-Adresse. Wir handeln als <strong>Verantwortlicher</strong> gemäß DSGVO (EU) 2016/679.',
+    s2title:'Welche Daten erfassen wir?',
+    d1label:'Name', d1note:'Zur Identifizierung im Haus-Dashboard', d1req:'Erforderlich',
+    d2label:'E-Mail-Adresse', d2note:'Für die Anmeldung und dringende Benachrichtigungen', d2req:'Erforderlich',
+    d3label:'Telefonnummer', d3note:'Optional — nur für den Hausadmin sichtbar', d3req:'Optional',
+    d4label:'Hausadresse', d4note:'Um zu bestimmen, zu welchem Haus Sie gehören', d4req:'Erforderlich',
+    d5label:'Aufgabenfotos', d5note:'Fotos von gemeinsamen Räumen — lokal gespeichert', d5req:'Falls aktiviert',
+    s3title:'Warum verwenden wir Ihre Daten?',
+    s3body:'Wir verwenden Ihre Daten ausschließlich für den Betrieb von House Harmony:',
+    w1:'Verwaltung von Reinigungs- und Müllplänen', w2:'Versenden dringender Beschwerdenmeldungen per E-Mail',
+    w3:'Berechnung von XP-Punkten und Anzeige der Rangliste', w4:'Versenden Ihres Einladungslinks',
+    s4title:'Anonyme Beschwerden',
+    s4body:'Wenn Sie eine Beschwerde einreichen, wird <strong>Ihre Identität niemals gespeichert</strong>. Wir protokollieren keine IP-Adressen. Zeitstempel werden auf die nächste Stunde gerundet.',
+    s5title:'Ihre Rechte (DSGVO)',
+    r1label:'Auskunftsrecht', r1note:'Fordern Sie eine Kopie aller Ihrer gespeicherten Daten an',
+    r2label:'Recht auf Datenübertragbarkeit (Art. 20)', r2note:'Exportieren Sie Ihre Daten als JSON aus Ihrem Profil',
+    r3label:'Recht auf Löschung (Art. 17)', r3note:'Löschen Sie alle Ihre Daten dauerhaft aus Ihrem Profil',
+    r4label:'Recht auf Berichtigung', r4note:'Aktualisieren Sie jederzeit Ihren Namen, Ihre E-Mail oder Telefonnummer',
+    s6title:'Wie lange speichern wir Ihre Daten?',
+    s6body:'Ihre Daten werden gespeichert, solange Sie aktives Mitglied eines Hauses sind. Bei Austritt oder Löschungsanfrage werden <strong>alle personenbezogenen Daten dauerhaft gelöscht</strong> innerhalb von 24 Stunden.',
+    s7title:'Cookies',
+    s7body:'Wir verwenden nur ein <strong>Sitzungs-Cookie</strong>, um Sie angemeldet zu halten. Keine Tracking-Cookies, keine Werbe-Cookies, keine Drittanbieter-Analysen.',
+    updatedLabel:'Zuletzt aktualisiert: Juni 2026 · Version 1.0',
+  },
+  fr: {
+    back:'Retour', heroSub:'Politique de confidentialité', heroTitle:'Comment nous protégeons vos données',
+    s1title:'Qui est responsable de vos données?',
+    s1body:'House Harmony est un projet personnel. Pour toute question concernant vos données, contactez-nous à l\'adresse e-mail ci-dessous. Nous agissons en tant que <strong>Responsable du traitement</strong> au sens du RGPD (UE) 2016/679.',
+    s2title:'Quelles données collectons-nous?',
+    d1label:'Nom', d1note:'Pour vous identifier dans le tableau de bord', d1req:'Requis',
+    d2label:'Adresse e-mail', d2note:'Pour la connexion et les notifications urgentes', d2req:'Requis',
+    d3label:'Numéro de téléphone', d3note:'Optionnel — visible uniquement par l\'admin', d3req:'Optionnel',
+    d4label:'Adresse de la maison', d4note:'Pour identifier la maison à laquelle vous appartenez', d4req:'Requis',
+    d5label:'Photos de tâches', d5note:'Photos des espaces communs — stockées localement', d5req:'Si activé',
+    s3title:'Pourquoi utilisons-nous vos données?',
+    s3body:'Nous utilisons vos données exclusivement pour faire fonctionner House Harmony:',
+    w1:'Gestion des plannings de nettoyage et des poubelles', w2:'Envoi de notifications urgentes par e-mail',
+    w3:'Calcul des scores XP et affichage du classement', w4:'Envoi de votre lien d\'invitation',
+    s4title:'Plaintes anonymes',
+    s4body:'Lorsque vous soumettez une plainte, <strong>votre identité n\'est jamais stockée</strong>. Nous ne consignons pas les adresses IP. Les horodatages sont arrondis à l\'heure la plus proche.',
+    s5title:'Vos droits (RGPD)',
+    r1label:'Droit d\'accès', r1note:'Demandez une copie de toutes vos données stockées',
+    r2label:'Droit à la portabilité (Art. 20)', r2note:'Exportez vos données en JSON depuis votre profil',
+    r3label:'Droit à l\'effacement (Art. 17)', r3note:'Supprimez toutes vos données définitivement depuis votre profil',
+    r4label:'Droit de rectification', r4note:'Mettez à jour votre nom, e-mail ou téléphone à tout moment',
+    s6title:'Combien de temps conservons-nous vos données?',
+    s6body:'Vos données sont conservées tant que vous êtes membre actif d\'une maison. En cas de départ ou de demande de suppression, <strong>toutes vos données personnelles sont définitivement supprimées</strong> dans les 24 heures.',
+    s7title:'Cookies',
+    s7body:'Nous utilisons uniquement un <strong>cookie de session</strong> pour vous garder connecté. Pas de cookies de suivi, pas de cookies publicitaires, pas d\'analyses tierces.',
+    updatedLabel:'Dernière mise à jour: juin 2026 · Version 1.0',
+  },
+};
+
+let lang = localStorage.getItem('hh_lang') || 'en';
+
+function applyLang() {
+  const t = T[lang] || T.en;
+  Object.keys(t).forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.innerHTML = t[k];
+  });
+  document.getElementById('langLabel').textContent = lang.toUpperCase();
+  document.querySelectorAll('.lang-opt').forEach(o => {
+    o.classList.toggle('active', o.textContent.trim().toLowerCase().includes(lang));
+  });
+}
+
+function setLang(l) {
+  lang = l; localStorage.setItem('hh_lang', l);
+  applyLang(); document.getElementById('langDropdown').classList.remove('open');
+}
+function toggleLang() { document.getElementById('langDropdown').classList.toggle('open'); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#langBtn') && !e.target.closest('#langDropdown'))
+    document.getElementById('langDropdown').classList.remove('open');
+});
+
+applyLang();
+</script>
+</body>
+</html>

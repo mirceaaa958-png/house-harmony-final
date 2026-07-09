@@ -1,0 +1,45 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Poze{% endblock %}
+
+{% block content %}
+{{ hm.house_subheader(house, house.id, 'photos', 'Poze') }}
+
+<div class="sec-head"><span class="sec-title">Dovezi foto (ultimele 7 zile)</span></div>
+<div class="grid2" id="photosGrid">
+  <div class="muted" style="padding:16px;">Se încarcă…</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function loadPhotos(){
+    const grid = document.getElementById('photosGrid');
+    const r = await fetch('/owner/photos');
+    const tenants = await r.json();
+    const items = [];
+    tenants.forEach(t => (t.photos || []).forEach(p => items.push({ name: t.name, photo: p })));
+    if(!items.length){ grid.innerHTML = '<div class="muted" style="padding:16px;">Nicio poză în ultimele 7 zile.</div>'; return; }
+    grid.innerHTML = items.map((it, i) => `
+      <div class="photo" style="background-image:url('/static/${it.photo.photo_path}');background-size:cover;background-position:center;cursor:pointer;" onclick="openPhotoLightbox(${i})">
+        <span style="background:rgba(0,0,0,0.55);border-radius:6px;padding:2px 6px;">${it.name} · ${it.photo.due_date}</span>
+      </div>`).join('');
+    window._photoItems = items;
+  }
+
+  function openPhotoLightbox(i){
+    const it = window._photoItems[i];
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;cursor:pointer;';
+    overlay.innerHTML = `
+      <img src="/static/${it.photo.photo_path}" style="max-width:92vw;max-height:82vh;object-fit:contain;border-radius:8px;">
+      <div style="color:#fff;font-size:14px;">${it.name} · ${it.photo.due_date}</div>
+      <button style="position:absolute;top:20px;right:24px;background:none;border:none;color:#fff;font-size:28px;cursor:pointer;line-height:1;">&times;</button>
+    `;
+    overlay.onclick = () => overlay.remove();
+    document.body.appendChild(overlay);
+  }
+
+  loadPhotos();
+</script>
+{% endblock %}

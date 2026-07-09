@@ -1,0 +1,26 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Taskuri{% endblock %}
+
+{% block content %}
+{{ hm.house_subheader(house, house.id, 'tasks', 'Taskuri') }}
+
+<div class="sec-head"><span class="sec-title">Toate taskurile ({{ tasks|length }})</span></div>
+{% for tk in tasks %}
+{% set is_done = tk.is_locked %}
+{% set is_late = (not is_done) and tk.due_date < today_iso %}
+<div class="row-card flex" style="justify-content:space-between;">
+  <div class="flex"><div class="avatar" style="width:34px;height:34px;font-size:12px;">{{ tk.tenant_name[:2].upper() }}</div>
+    <div>
+      <div style="font-weight:600;">{{ 'Gunoi' if tk.type == 'trash' else 'Curățenie · ' + (tk.description or '') }}</div>
+      <div class="muted">{{ tk.tenant_name }} · {{ tk.due_date }}</div>
+    </div>
+  </div>
+  <span class="badge {{ 'b-green' if is_done else ('b-red' if is_late else 'b-orange') }}">
+    {{ 'Completat' if is_done else ('Ratat' if is_late else 'În așteptare') }}
+  </span>
+</div>
+{% else %}
+<div class="muted" style="padding:16px;">Niciun task încă.</div>
+{% endfor %}
+{% endblock %}

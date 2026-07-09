@@ -1,0 +1,89 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Bills{% endblock %}
+
+{% block content %}
+{{ hm.house_subheader(house, house.id, 'bills', 'Bills') }}
+
+<div class="sec-head"><span class="sec-title">Chirie</span></div>
+<div class="row-card">
+  <div class="flex" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div class="flex"><span class="muted">€</span><input class="inp" id="rentAmountInput" type="number" min="0" step="1" value="{{ bills.rent_amount }}" style="width:110px;"></div>
+    <input class="inp" id="rentDueDateInput" type="date" value="{{ bills.rent_due_date or '' }}" style="width:170px;">
+    <button class="btn btn-primary btn-sm" onclick="saveRent()">Salvează</button>
+  </div>
+  <div class="muted" style="margin-top:8px;">Fără dată scadentă, chiriașii nu primesc notificare pentru chirie. {% if bills.rent_amount %}Per persoană: €{{ "%.2f"|format(bills.rent_per) }}.{% endif %}</div>
+</div>
+
+<div class="sec-head" style="margin-top:22px;"><span class="sec-title">Utilități — {{ bills.utilities|length }} luna asta</span></div>
+<div id="utilList">
+  {% for u in bills.utilities %}
+  <div class="row-card flex" style="justify-content:space-between;" id="util-{{ u.id }}">
+    <div class="flex"><div class="avatar" style="background:rgba(0,122,255,0.15);color:#0A84FF;"><i class="ti {{ u.icon }}"></i></div>
+      <div><div style="font-weight:700;">{{ u.name }}</div><div class="muted">€{{ "%.2f"|format(u.amount / bills.n) }}/persoană{% if u.due_date %} · scadent {{ u.due_date }}{% endif %}</div></div></div>
+    <div class="flex">
+      <span style="font-weight:800;">€{{ "%.2f"|format(u.amount) }}</span>
+      <button class="icon-btn" onclick="deleteUtil({{ u.id }})" style="color:var(--red);"><i class="ti ti-trash"></i></button>
+    </div>
+  </div>
+  {% else %}
+  <div class="muted" style="padding:16px;">Nicio utilitate adăugată luna asta.</div>
+  {% endfor %}
+</div>
+<div class="row-card" style="margin-top:6px;">
+  <div class="flex" style="flex-wrap:wrap;gap:8px;">
+    <input class="inp" id="newUtilName" placeholder="Nume (ex: Curent)" style="max-width:160px;">
+    <input class="inp" id="newUtilAmount" type="number" min="0" step="0.01" placeholder="Sumă €" style="max-width:110px;">
+    <input class="inp" id="newUtilDueDate" type="date" style="max-width:170px;">
+    <button class="btn btn-primary btn-sm" onclick="addUtil()"><i class="ti ti-plus"></i> Adaugă</button>
+  </div>
+</div>
+
+<div class="sec-head" style="margin-top:22px;"><span class="sec-title">Buget lunar cheltuieli comune</span></div>
+<div class="row-card flex" style="justify-content:space-between;">
+  <span class="muted">Buget</span>
+  <div class="flex"><span class="muted">€</span><input class="inp" id="budgetInput" type="number" min="0" step="1" value="{{ bills.common_budget }}" style="width:110px;" onchange="saveBudget(this.value)"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function saveRent(){
+    const amount = parseFloat(document.getElementById('rentAmountInput').value) || 0;
+    const due_date = document.getElementById('rentDueDateInput').value || null;
+    const r = await fetch('/bills/rent/update', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount, due_date })
+    });
+    const d = await r.json();
+    if(d.ok){ alert('Chirie salvată — €' + d.per_person.toFixed(2) + '/persoană'); location.reload(); }
+    else alert('Eroare.');
+  }
+  async function addUtil(){
+    const name = document.getElementById('newUtilName').value.trim();
+    const amount = parseFloat(document.getElementById('newUtilAmount').value) || 0;
+    const due_date = document.getElementById('newUtilDueDate').value || null;
+    if(!name){ alert('Introdu un nume.'); return; }
+    const r = await fetch('/bills/utility/add', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, amount, icon:'ti-bolt', due_date })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload(); else alert('Eroare.');
+  }
+  async function deleteUtil(id){
+    if(!confirm('Ștergi această utilitate?')) return;
+    const r = await fetch('/bills/utility/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id })
+    });
+    const d = await r.json();
+    if(d.ok) document.getElementById('util-' + id)?.remove(); else alert('Eroare.');
+  }
+  async function saveBudget(val){
+    const r = await fetch('/bills/budget/update', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount: parseFloat(val) || 0 })
+    });
+    const d = await r.json();
+    if(!d.ok) alert('Eroare la salvarea bugetului.');
+  }
+</script>
+{% endblock %}

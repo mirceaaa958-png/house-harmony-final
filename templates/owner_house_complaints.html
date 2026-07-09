@@ -1,0 +1,55 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Reclamații{% endblock %}
+
+{% block content %}
+{{ hm.house_subheader(house, house.id, 'complaints', 'Reclamații') }}
+
+<div class="sec-head"><span class="sec-title">Reclamații deschise ({{ complaints|length }})</span></div>
+{% for c in complaints %}
+<div class="row-card">
+  <div class="flex" style="align-items:flex-start;gap:14px;">
+    {% if c.photo_path %}
+    <img src="/static/{{ c.photo_path }}" style="width:80px;height:80px;border-radius:12px;object-fit:cover;flex-shrink:0;">
+    {% endif %}
+    <div style="flex:1;">
+      <div class="muted" style="margin-bottom:6px;">Anonim · {{ c.created_at }}</div>
+      <div>{{ c.text }}</div>
+      <div class="flex" style="margin-top:12px;flex-wrap:wrap;">
+        <select class="inp" id="comp-target-{{ c.id }}" style="max-width:240px;">
+          <option value="">Rezolvă fără penalizare…</option>
+          {% for t in tenants %}<option value="{{ t.id }}">−5 XP către {{ t.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="validateComplaint({{ c.id }})"><i class="ti ti-check"></i> Rezolvă</button>
+        <button class="btn btn-ghost btn-sm" onclick="dismissComplaint({{ c.id }})">Respinge</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="muted" style="padding:24px;text-align:center;">Nicio reclamație deschisă. 🎉</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function validateComplaint(id){
+    const sel = document.getElementById('comp-target-' + id);
+    const target = sel ? sel.value : '';
+    const r = await fetch('/owner/complaint/validate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ complaint_id:id, target_tenant_id: target || null })
+    });
+    const d = await r.json();
+    if(d.ok){ location.reload(); } else alert('Eroare la rezolvare.');
+  }
+  async function dismissComplaint(id){
+    const r = await fetch('/owner/complaint/dismiss', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ complaint_id:id })
+    });
+    const d = await r.json();
+    if(d.ok){ location.reload(); } else alert('Eroare.');
+  }
+</script>
+{% endblock %}

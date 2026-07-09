@@ -1,0 +1,1672 @@
+import os
+import secrets
+import hashlib
+import json
+import atexit
+from datetime import datetime, timedelta, date
+from zoneinfo import ZoneInfo
+from functools import wraps
+
+from flask import (Flask, render_template, request, redirect,
+                   url_for, session, jsonify, send_file, abort)
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from apscheduler.schedulers.background import BackgroundScheduler
+
+import config
+from database import get_db, init_db
+from translations import get_t
+from scheduler.trash_rotation import get_trash_tenant, get_upcoming_trash
+from scheduler.cleaning_rotation import get_cleaning_assignments, get_week_number, get_cleaning_deadline
+from mailer_service.mailer import (send_bulk_complaint_email, send_rent_update_email,
+    send_task_reminder_email, send_task_missed_email,
+    send_weekly_summary_email, send_xp_penalty_email, send_welcome_email)
+from mailer_service.invite_mailer import send_invite_email
+from mailer_service.push_service import send_push_to_tenant, send_push_to_house
+from gdpr.data_deletion import delete_tenant_data
+from gdpr.data_export import export_tenant_data
+from gdpr.consent_log import log_consent
+
+app = Flask(__name__)
+app.secret_key = config.SECRET_KEY
+init_db()
+app.config["UPLOAD_FOLDER"] = config.UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
+
+os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)
+
+# ── HELPERS ──────────────────────────────────────────────
+
+APP_TZ = ZoneInfo(config.APP_TIMEZONE)
+
+def today_local() -> date:
+    """Current date in the house's timezone (config.APP_TIMEZONE), independent of the server OS timezone."""
+    return datetime.now(APP_TZ).date()
+
+def allowed_file(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in config.ALLOWED_EXTENSIONS
+
+def _safe_send(fn, *args, **kwargs):
+    """Send an email without ever letting SMTP errors break the request."""
+    try:
+        fn(*args, **kwargs)
+    except Exception as e:
+        print(f"[Mailer] {getattr(fn, '__name__', fn)} failed: {e}")
+
+def _generate_tasks_for_house(conn, house_id, today):
+    """Create today's trash task + this week's cleaning tasks if missing. Idempotent."""
+    tenants = get_house_tenants(house_id)
+    if not tenants:
+        return 0
+    generated = 0
+
+    trash_tenant = get_trash_tenant(tenants, today)
+    if trash_tenant:
+        existing = conn.execute(
+            "SELECT id FROM tasks WHERE house_id=? AND tenant_id=? AND type='trash' AND due_date=?",
+            (house_id, trash_tenant["id"], today.isoformat())
+        ).fetchone()
+        if not existing:
+            conn.execute("""
+                INSERT INTO tasks (house_id, tenant_id, type, description, due_date)
+                VALUES (?, ?, 'trash', 'Take out trash', ?)
+            """, (house_id, trash_tenant["id"], today.isoformat()))
+            generated += 1
+
+    zones = [dict(z) for z in conn.execute(
+        "SELECT name FROM zones WHERE house_id=? AND is_active=1 ORDER BY position", (house_id,)
+    ).fetchall()]
+    assignments = get_cleaning_assignments(tenants, today, zones if zones else None)
+    week_start  = today - timedelta(days=today.weekday())
+    house       = conn.execute("SELECT cleaning_day FROM houses WHERE id=?", (house_id,)).fetchone()
+    clean_day   = house["cleaning_day"] if house else 6
+    clean_due   = week_start + timedelta(days=clean_day)
+
+    for a in assignments:
+        existing = conn.execute(
+            "SELECT id FROM tasks WHERE house_id=? AND tenant_id=? AND type='cleaning' AND due_date=?",
+            (house_id, a["tenant"]["id"], clean_due.isoformat())
+        ).fetchone()
+        if not existing:
+            conn.execute("""
+                INSERT INTO tasks (house_id, tenant_id, type, description, due_date)
+                VALUES (?, ?, 'cleaning', ?, ?)
+            """, (house_id, a["tenant"]["id"], a["task"], clean_due.isoformat()))
+            generated += 1
+
+    return generated
+
+def login_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "tenant_id" not in session:
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated
+
+@app.context_processor
+def inject_nav():
+    lang = session.get("lang", "en")
+    base = {"t": get_t(lang), "current_lang": lang}
+    if "tenant_id" not in session:
+        return base
+    db = get_db()
+    row = db.execute(
+        "SELECT t.xp, t.joined_at, h.name AS house_name, h.address AS house_address "
+        "FROM tenants t JOIN houses h ON h.id=t.house_id WHERE t.id=?",
+        (session["tenant_id"],)
+    ).fetchone()
+    db.close()
+    if not row:
+        return base
+    base.update({
+        "nav_xp":           row["xp"],
+        "nav_house_name":   row["house_name"],
+        "nav_house_address":row["house_address"] or "",
+        "nav_joined_at":    row["joined_at"][:10] if row["joined_at"] else "",
+    })
+    return base
+
+def admin_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "tenant_id" not in session:
+            return redirect(url_for("login"))
+        if not session.get("is_admin"):
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated
+
+def get_house_tenants(house_id):
+    conn = get_db()
+    tenants = conn.execute(
+        "SELECT * FROM tenants WHERE house_id=? ORDER BY joined_at", (house_id,)
+    ).fetchall()
+    conn.close()
+    return [dict(t) for t in tenants]
+
+# ── AUTH ─────────────────────────────────────────────────
+
+@app.route("/")
+def index():
+    if "tenant_id" in session:
+        return redirect(url_for("dashboard"))
+    return redirect(url_for("login"))
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email    = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        conn = get_db()
+        tenant = conn.execute("SELECT * FROM tenants WHERE email=?", (email,)).fetchone()
+        conn.close()
+        if tenant and check_password_hash(tenant["password_hash"], password):
+            session["tenant_id"] = tenant["id"]
+            session["house_id"]  = tenant["house_id"]
+            session["name"]      = tenant["name"]
+            session["is_admin"]  = bool(tenant["is_admin"])
+            # Tenant-only app: everyone lands on the tenant dashboard.
+            # Administration lives in the separate Owner Console.
+            return redirect(url_for("dashboard"))
+        return render_template("login.html", error="Invalid email or password.")
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        name     = request.form.get("name", "").strip()
+        email    = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        house_name = request.form.get("house_name", "").strip()
+
+        conn = get_db()
+        existing = conn.execute("SELECT id FROM tenants WHERE email=?", (email,)).fetchone()
+        if existing:
+            conn.close()
+            return render_template("login.html", error="Email already registered.", tab="register")
+
+        house = conn.execute(
+            "INSERT INTO houses (name) VALUES (?)", (house_name,)
+        )
+        house_id = house.lastrowid
+
+        conn.execute("""
+            INSERT INTO tenants (house_id, name, email, password_hash, is_admin)
+            VALUES (?, ?, ?, ?, 1)
+        """, (house_id, name, email, generate_password_hash(password)))
+
+        conn.commit()
+        tenant = conn.execute("SELECT * FROM tenants WHERE email=?", (email,)).fetchone()
+        conn.close()
+
+        session["tenant_id"] = tenant["id"]
+        session["house_id"]  = house_id
+        session["name"]      = name
+        session["is_admin"]  = True
+
+        return redirect(url_for("onboarding"))
+    return render_template("login.html", tab="register")
+
+# ── ONBOARDING ───────────────────────────────────────────
+
+@app.route("/onboarding", methods=["GET", "POST"])
+@admin_required
+def onboarding():
+    if request.method == "POST":
+        conn = get_db()
+        admin_tenant = request.form.get("admin_tenant", "yes")
+        conn.execute("""
+            UPDATE houses SET
+                cleaning_day=?, trash_freq=?, photo_required=?, split_type=?
+            WHERE id=?
+        """, (
+            int(request.form.get("cleaning_day", 6)),
+            request.form.get("trash_freq", "daily"),
+            1 if request.form.get("photo_required") == "yes" else 0,
+            request.form.get("split_type", "zones"),
+            session["house_id"]
+        ))
+        if admin_tenant == "no":
+            conn.execute(
+                "UPDATE tenants SET is_admin=2 WHERE id=?",
+                (session["tenant_id"],)
+            )
+        # Save zones (sent as zone_0, zone_1, ... in order)
+        import json
+        zones_json = request.form.get("zones_json", "[]")
+        try:
+            zone_names = json.loads(zones_json)
+        except Exception:
+            zone_names = []
+        if zone_names:
+            conn.execute("DELETE FROM zones WHERE house_id=?", (session["house_id"],))
+            for pos, name in enumerate(zone_names):
+                name = name.strip()
+                if name:
+                    conn.execute(
+                        "INSERT INTO zones (house_id, name, position) VALUES (?,?,?)",
+                        (session["house_id"], name, pos)
+                    )
+        conn.commit()
+        conn.close()
+        return redirect(url_for("admin_dashboard"))
+    return render_template("onboarding.html")
+
+# ── INVITE ───────────────────────────────────────────────
+
+@app.route("/invite/<token>")
+def invite_page(token):
+    conn = get_db()
+    invite = conn.execute("SELECT * FROM invites WHERE token=? AND accepted=0", (token,)).fetchone()
+    conn.close()
+    if not invite:
+        return render_template("invite.html", error="This invitation link is invalid or has expired.")
+    if datetime.fromisoformat(invite["expires_at"]) < datetime.utcnow():
+        return render_template("invite.html", error="This invitation link has expired.")
+    return render_template("invite.html", invite=dict(invite))
+
+@app.route("/invite/accept", methods=["POST"])
+def invite_accept():
+    token    = request.form.get("token")
+    phone    = request.form.get("phone", "").strip()
+    password = request.form.get("password", "")
+    gdpr_ok  = request.form.get("gdpr_consent") == "yes"
+
+    if not gdpr_ok:
+        return render_template("invite.html", error="You must accept the privacy policy to continue.")
+
+    conn = get_db()
+    invite = conn.execute("SELECT * FROM invites WHERE token=? AND accepted=0", (token,)).fetchone()
+    if not invite:
+        conn.close()
+        return render_template("invite.html", error="Invalid or already used invitation.")
+
+    conn.execute("""
+        INSERT INTO tenants (house_id, name, email, phone, password_hash, is_admin)
+        VALUES (?, ?, ?, ?, ?, 0)
+    """, (invite["house_id"], invite["name"], invite["email"], phone, generate_password_hash(password)))
+
+    tenant = conn.execute("SELECT * FROM tenants WHERE email=?", (invite["email"],)).fetchone()
+    conn.execute("UPDATE invites SET accepted=1 WHERE token=?", (token,))
+    conn.commit()
+
+    log_consent(tenant["id"], request.remote_addr)
+
+    session["tenant_id"] = tenant["id"]
+    session["house_id"]  = tenant["house_id"]
+    session["name"]      = tenant["name"]
+    session["is_admin"]  = False
+
+    house = conn.execute("SELECT name FROM houses WHERE id=?", (invite["house_id"],)).fetchone()
+    conn.close()
+
+    _safe_send(send_welcome_email, invite["email"], invite["name"], house["name"] if house else "your house")
+
+    return redirect(url_for("dashboard"))
+
+# ── DASHBOARD CHIRIAȘ ────────────────────────────────────
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    house_id  = session["house_id"]
+    tenant_id = session["tenant_id"]
+    today     = today_local()
+
+    tenants = get_house_tenants(house_id)
+    conn    = get_db()
+    _house_row = conn.execute("SELECT * FROM houses WHERE id=?", (house_id,)).fetchone()
+    if _house_row is None:
+        conn.close()
+        session.clear()
+        return redirect(url_for("login"))
+    house   = dict(_house_row)
+    me      = dict(conn.execute("SELECT * FROM tenants WHERE id=?", (tenant_id,)).fetchone())
+
+    # Ensure today's tasks exist so the ✓ buttons and XP actually work
+    _generate_tasks_for_house(conn, house_id, today)
+    conn.commit()
+
+    trash_today    = get_trash_tenant(tenants, today)
+    upcoming_trash = get_upcoming_trash(tenants, 5, today=today)
+
+    assignments    = get_cleaning_assignments(tenants, today)
+    my_assignment  = next((a for a in assignments if a["tenant"]["id"] == tenant_id), None)
+    week_num       = get_week_number(today)
+    deadline       = get_cleaning_deadline(today)
+    days_until_sunday = (6 - today.weekday()) % 7
+    cleaning_days_left = days_until_sunday if days_until_sunday else 7
+
+    trash_task = conn.execute("""
+        SELECT * FROM tasks
+        WHERE tenant_id=? AND type='trash' AND due_date=?
+    """, (tenant_id, today.isoformat())).fetchone()
+
+    clean_task = conn.execute("""
+        SELECT * FROM tasks
+        WHERE tenant_id=? AND type='cleaning' AND due_date>=?
+        ORDER BY due_date ASC LIMIT 1
+    """, (tenant_id, today.isoformat())).fetchone()
+
+    all_tasks_raw = conn.execute(
+        "SELECT * FROM tasks WHERE house_id=?", (house_id,)
+    ).fetchall()
+    tasks_done  = sum(1 for t in all_tasks_raw if t["is_locked"])
+    tasks_total = len(all_tasks_raw)
+
+    ranked = conn.execute(
+        "SELECT id FROM tenants WHERE house_id=? ORDER BY xp DESC", (house_id,)
+    ).fetchall()
+    house_rules = [dict(r) for r in conn.execute(
+        "SELECT * FROM house_rules WHERE house_id=? ORDER BY position ASC, id ASC", (house_id,)
+    ).fetchall()]
+    conn.close()
+    my_rank = next((i+1 for i, r in enumerate(ranked) if r["id"] == tenant_id), 1)
+
+    return render_template("index.html",
+        me=me, house=house,
+        trash_today=trash_today,
+        upcoming_trash=upcoming_trash,
+        assignments=assignments,
+        my_assignment=my_assignment,
+        week_num=week_num,
+        deadline=deadline,
+        cleaning_days_left=cleaning_days_left,
+        trash_task=dict(trash_task) if trash_task else None,
+        clean_task=dict(clean_task) if clean_task else None,
+        today=today,
+        all_tenants=tenants,
+        tasks_done=tasks_done,
+        tasks_total=tasks_total,
+        my_rank=my_rank,
+        house_rules=house_rules,
+    )
+
+# ── TASK LOCK (irevocabil) ───────────────────────────────
+
+@app.route("/task/lock", methods=["POST"])
+@login_required
+def task_lock():
+    # Supports both JSON (no photo) and multipart (with photo)
+    if request.content_type and "multipart" in request.content_type:
+        task_id = request.form.get("task_id", type=int)
+        photo_file = request.files.get("photo")
+    else:
+        data = request.get_json() or {}
+        task_id = data.get("task_id")
+        photo_file = None
+
+    tenant_id = session["tenant_id"]
+    house_id  = session["house_id"]
+
+    conn = get_db()
+    task = conn.execute(
+        "SELECT * FROM tasks WHERE id=? AND tenant_id=?", (task_id, tenant_id)
+    ).fetchone()
+    if not task:
+        conn.close()
+        return jsonify({"ok": False, "error": "Task not found"}), 404
+    if task["is_locked"]:
+        conn.close()
+        return jsonify({"ok": False, "error": "Already locked"}), 400
+
+    house = conn.execute("SELECT photo_required FROM houses WHERE id=?", (house_id,)).fetchone()
+    if house and house["photo_required"] and not photo_file:
+        conn.close()
+        return jsonify({"ok": False, "error": "Photo required"}), 400
+
+    photo_path = None
+    if photo_file:
+        import os, uuid
+        upload_dir = os.path.join(app.root_path, "static", "task_photos")
+        os.makedirs(upload_dir, exist_ok=True)
+        ext = os.path.splitext(photo_file.filename)[1] or ".jpg"
+        fname = f"{uuid.uuid4().hex}{ext}"
+        photo_file.save(os.path.join(upload_dir, fname))
+        photo_path = f"task_photos/{fname}"
+
+    now = datetime.utcnow()
+    conn.execute("""
+        UPDATE tasks SET is_locked=1, locked_at=?, xp_applied=1, photo_path=?
+        WHERE id=?
+    """, (now, photo_path, task_id))
+    conn.execute("UPDATE tenants SET xp = xp + 10 WHERE id=?", (tenant_id,))
+    conn.commit()
+
+    new_xp = conn.execute("SELECT xp FROM tenants WHERE id=?", (tenant_id,)).fetchone()["xp"]
+    conn.close()
+    return jsonify({"ok": True, "new_xp": new_xp, "locked_at": now.isoformat(),
+                    "photo_url": f"/static/{photo_path}" if photo_path else None})
+
+
+@app.route("/admin/photos")
+@admin_required
+def admin_photos():
+    house_id = session["house_id"]
+    from datetime import timedelta
+    cutoff = (datetime.utcnow() - timedelta(days=7)).date().isoformat()
+    conn = get_db()
+    tenants = [dict(t) for t in conn.execute(
+        "SELECT id, name FROM tenants WHERE house_id=?", (house_id,)
+    ).fetchall()]
+    for t in tenants:
+        photos = conn.execute("""
+            SELECT id, description, due_date, photo_path, locked_at
+            FROM tasks
+            WHERE tenant_id=? AND photo_path IS NOT NULL AND due_date >= ?
+            ORDER BY locked_at DESC
+        """, (t["id"], cutoff)).fetchall()
+        t["photos"] = [dict(p) for p in photos]
+    conn.close()
+    return jsonify(tenants)
+
+# ── COMPLAINT ────────────────────────────────────────────
+
+@app.route("/complaint/submit", methods=["POST"])
+@login_required
+def complaint_submit():
+    house_id  = session["house_id"]
+    text      = request.form.get("text", "").strip()
+
+    if len(text) < 10:
+        return jsonify({"ok": False, "error": "Description too short"}), 400
+
+    photo_path = None
+    if "photo" in request.files:
+        file = request.files["photo"]
+        if file and allowed_file(file.filename):
+            upload_dir = os.path.join(app.root_path, "static", "complaint_photos")
+            os.makedirs(upload_dir, exist_ok=True)
+            ext        = file.filename.rsplit(".", 1)[1].lower()
+            filename   = secrets.token_hex(16) + "." + ext
+            file.save(os.path.join(upload_dir, filename))
+            # Store a RELATIVE path so it serves as /static/complaint_photos/<file>
+            photo_path = f"complaint_photos/{filename}"
+
+    rounded_time = datetime.utcnow().replace(minute=0, second=0, microsecond=0)
+
+    conn = get_db()
+    conn.execute("""
+        INSERT INTO complaints (house_id, text, photo_path, status, created_at)
+        VALUES (?, ?, ?, 'open', ?)
+    """, (house_id, text, photo_path, rounded_time))
+    conn.commit()
+
+    tenants  = conn.execute("SELECT email FROM tenants WHERE house_id=?", (house_id,)).fetchall()
+    house    = conn.execute("SELECT name FROM houses WHERE id=?", (house_id,)).fetchone()
+    conn.close()
+
+    emails = [t["email"] for t in tenants]
+    _safe_send(send_bulk_complaint_email, emails, house["name"])
+
+    return jsonify({"ok": True})
+
+# ── LEADERBOARD ──────────────────────────────────────────
+
+@app.route("/leaderboard")
+@login_required
+def leaderboard():
+    house_id  = session["house_id"]
+    tenant_id = session["tenant_id"]
+    conn      = get_db()
+
+    tenants_raw = conn.execute(
+        "SELECT id, name, xp, on_vacation, vacation_until FROM tenants WHERE house_id=? ORDER BY xp DESC",
+        (house_id,)
+    ).fetchall()
+
+    tenants_list = []
+    for t in tenants_raw:
+        done = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE tenant_id=? AND is_locked=1", (t["id"],)
+        ).fetchone()[0]
+        missed = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE tenant_id=? AND is_locked=0 AND xp_applied=1", (t["id"],)
+        ).fetchone()[0]
+        complaints_recv = conn.execute(
+            "SELECT COUNT(*) FROM complaints WHERE xp_target_id=? AND status='resolved'", (t["id"],)
+        ).fetchone()[0]
+        name_parts = t["name"].split()
+        initials = (name_parts[0][0] + (name_parts[1][0] if len(name_parts) > 1 else name_parts[0][-1])).upper()
+        vac_until = t["vacation_until"] or ""
+        on_vac = bool(t["on_vacation"]) and (not vac_until or vac_until >= today_local().isoformat())
+        tenants_list.append({
+            "id": t["id"],
+            "name": t["name"],
+            "xp": t["xp"],
+            "done": done,
+            "missed": missed,
+            "complaints": complaints_recv,
+            "initials": initials,
+            "is_me": (t["id"] == tenant_id),
+            "on_vacation": on_vac,
+            "vacation_until": vac_until,
+        })
+
+    # House-wide stats for the header card
+    house_done = conn.execute(
+        "SELECT COUNT(*) FROM tasks WHERE house_id=? AND is_locked=1", (house_id,)
+    ).fetchone()[0]
+    house_total = conn.execute(
+        "SELECT COUNT(*) FROM tasks WHERE house_id=?", (house_id,)
+    ).fetchone()[0]
+    house_complaints_open = conn.execute(
+        "SELECT COUNT(*) FROM complaints WHERE house_id=? AND status='open'", (house_id,)
+    ).fetchone()[0]
+
+    # Recent activity: last 10 locked or penalized tasks
+    activity_rows = conn.execute("""
+        SELECT tk.type, tk.is_locked, tk.locked_at, tk.xp_applied, tk.due_date,
+               tn.name AS tenant_name, tn.id AS tenant_id
+        FROM tasks tk
+        JOIN tenants tn ON tk.tenant_id = tn.id
+        WHERE tk.house_id=? AND tk.xp_applied=1
+        ORDER BY COALESCE(tk.locked_at, tk.due_date) DESC
+        LIMIT 10
+    """, (house_id,)).fetchall()
+
+    activity = []
+    for r in activity_rows:
+        np = r["tenant_name"].split()
+        ini = (np[0][0] + (np[1][0] if len(np) > 1 else np[0][-1])).upper()
+        if r["is_locked"]:
+            action = f"completed {r['type']} task"
+            xp_str = "+10"
+            color  = "#34C759"
+            icon   = "ti-circle-check"
+        else:
+            action = f"missed {r['type']} deadline"
+            xp_str = "-20"
+            color  = "#FF3B30"
+            icon   = "ti-x"
+        activity.append({
+            "initials": ini,
+            "name": r["tenant_name"],
+            "action": action,
+            "xp": xp_str,
+            "color": color,
+            "icon": icon,
+            "time": r["locked_at"] or r["due_date"],
+        })
+
+    conn.close()
+
+    return render_template("leaderboard.html",
+        tenants=tenants_list,
+        current_tenant_id=tenant_id,
+        house_done=house_done,
+        house_missed=house_total - house_done,
+        house_complaints=house_complaints_open,
+        activity=activity,
+    )
+
+# ── ADMIN ────────────────────────────────────────────────
+
+@app.route("/admin")
+@admin_required
+def admin_dashboard():
+    house_id = session["house_id"]
+    conn     = get_db()
+    house    = dict(conn.execute("SELECT * FROM houses WHERE id=?", (house_id,)).fetchone())
+    tenants  = [dict(t) for t in conn.execute(
+        "SELECT * FROM tenants WHERE house_id=? ORDER BY xp DESC", (house_id,)
+    ).fetchall()]
+    tasks = [dict(t) for t in conn.execute("""
+        SELECT tk.*, tn.name as tenant_name
+        FROM tasks tk JOIN tenants tn ON tk.tenant_id = tn.id
+        WHERE tk.house_id=? ORDER BY tk.due_date DESC LIMIT 30
+    """, (house_id,)).fetchall()]
+    complaints = [dict(c) for c in conn.execute(
+        "SELECT * FROM complaints WHERE house_id=? ORDER BY created_at DESC", (house_id,)
+    ).fetchall()]
+    invites = [dict(i) for i in conn.execute(
+        "SELECT * FROM invites WHERE house_id=? AND accepted=0", (house_id,)
+    ).fetchall()]
+    rules = [dict(r) for r in conn.execute(
+        "SELECT * FROM house_rules WHERE house_id=? ORDER BY position ASC, id ASC", (house_id,)
+    ).fetchall()]
+    conn.close()
+    return render_template("admin.html",
+        house=house, tenants=tenants, tasks=tasks,
+        complaints=complaints, invites=invites, house_rules=rules)
+
+# ── OWNER CONSOLE (noua aplicatie a proprietarului) ──────
+def _owner_house_cards(conn, house_ids):
+    """Statistici rapide pentru fiecare casa (folosit in sidebar + portofoliu)."""
+    cards = []
+    for hid in house_ids:
+        h = conn.execute("SELECT * FROM houses WHERE id=?", (hid,)).fetchone()
+        if not h:
+            continue
+        tenants_n = conn.execute(
+            "SELECT COUNT(*) FROM tenants WHERE house_id=? AND is_admin!=2", (hid,)
+        ).fetchone()[0]
+        done  = conn.execute("SELECT COUNT(*) FROM tasks WHERE house_id=? AND is_locked=1", (hid,)).fetchone()[0]
+        total = conn.execute("SELECT COUNT(*) FROM tasks WHERE house_id=?", (hid,)).fetchone()[0]
+        open_c = conn.execute(
+            "SELECT COUNT(*) FROM complaints WHERE house_id=? AND status='open'", (hid,)
+        ).fetchone()[0]
+        cards.append({
+            "id": h["id"], "name": h["name"], "address": h["address"] or "",
+            "tenants": tenants_n,
+            "rate": round(done / total * 100) if total else 0,
+            "complaints": open_c,
+        })
+    return cards
+
+
+def _owner_ctx(active_page=None):
+    """Context comun pentru toate paginile Owner Console (sidebar + identitate)."""
+    conn = get_db()
+    houses = _owner_house_cards(conn, [session["house_id"]])
+    conn.close()
+    today = today_local()
+    return {
+        "houses": houses,
+        "owner_name": session.get("name", ""),
+        "active_house": None,
+        "active_page": active_page,
+        "current_month_index": today.month - 1,  # 0-based, pentru JS
+        "current_year": today.year,
+    }
+
+
+@app.route("/owner")
+@admin_required
+def owner_console():
+    """Acasa: portofoliul + panoul 'necesita atentia ta'."""
+    return render_template("owner_dashboard.html", **_owner_ctx("home"))
+
+
+# Paginile de administrare — VIZUALE deocamdata (date exemplu).
+# Structura DB exista deja (join_requests, rooms, rent_payments, contracts,
+# maintenance_tickets); conectarea se face pe loturi.
+@app.route("/owner/rents")
+@admin_required
+def owner_rents():
+    return render_template("owner_rents.html", **_owner_ctx("rents"))
+
+@app.route("/owner/rooms")
+@admin_required
+def owner_rooms():
+    return render_template("owner_rooms.html", **_owner_ctx("rooms"))
+
+@app.route("/owner/contracts")
+@admin_required
+def owner_contracts():
+    return render_template("owner_contracts.html", **_owner_ctx("contracts"))
+
+@app.route("/owner/maintenance")
+@admin_required
+def owner_maintenance():
+    return render_template("owner_maintenance.html", **_owner_ctx("maintenance"))
+
+@app.route("/owner/finance")
+@admin_required
+def owner_finance():
+    return render_template("owner_finance.html", **_owner_ctx("finance"))
+
+@app.route("/owner/reports")
+@admin_required
+def owner_reports():
+    return render_template("owner_reports.html", **_owner_ctx("reports"))
+
+@app.route("/owner/settings")
+@admin_required
+def owner_settings():
+    return render_template("owner_settings.html", **_owner_ctx("settings"))
+
+
+@app.route("/owner/house/<int:hid>")
+@admin_required
+def owner_house(hid):
+    """Managementul unei case — date reale + actiuni prin rutele existente."""
+    if hid != session["house_id"]:
+        abort(403)
+
+    def _ini(name):
+        p = (name or "?").split()
+        return ((p[0][0] + (p[1][0] if len(p) > 1 else p[0][-1])) if p else "?").upper()
+
+    conn = get_db()
+    houses = _owner_house_cards(conn, [session["house_id"]])
+    house  = conn.execute("SELECT * FROM houses WHERE id=?", (hid,)).fetchone()
+
+    tenants = []
+    for t in conn.execute("SELECT * FROM tenants WHERE house_id=? ORDER BY xp DESC", (hid,)).fetchall():
+        d = dict(t); d["initials"] = _ini(d["name"]); tenants.append(d)
+
+    complaints = [dict(c) for c in conn.execute(
+        "SELECT * FROM complaints WHERE house_id=? AND status='open' ORDER BY created_at DESC", (hid,)
+    ).fetchall()]
+
+    tasks = [dict(t) for t in conn.execute("""
+        SELECT tk.*, tn.name AS tenant_name FROM tasks tk
+        JOIN tenants tn ON tn.id = tk.tenant_id
+        WHERE tk.house_id=? ORDER BY tk.due_date DESC LIMIT 40
+    """, (hid,)).fetchall()]
+
+    rules = [dict(r) for r in conn.execute(
+        "SELECT * FROM house_rules WHERE house_id=? ORDER BY position ASC, id ASC", (hid,)
+    ).fetchall()]
+    zones = [dict(z) for z in conn.execute(
+        "SELECT id, name, position FROM zones WHERE house_id=? AND is_active=1 ORDER BY position ASC", (hid,)
+    ).fetchall()]
+
+    done_all  = conn.execute("SELECT COUNT(*) FROM tasks WHERE house_id=? AND is_locked=1", (hid,)).fetchone()[0]
+    total_all = conn.execute("SELECT COUNT(*) FROM tasks WHERE house_id=?", (hid,)).fetchone()[0]
+    ov = {
+        "done": done_all,
+        "pending": total_all - done_all,
+        "complaints": len(complaints),
+        "tenants": sum(1 for t in tenants if t["is_admin"] != 2),
+        "rate": round(done_all / total_all * 100) if total_all else 0,
+    }
+    conn.close()
+    return render_template("owner_house.html",
+        houses=houses, owner_name=session.get("name", ""),
+        active_house=hid, house=dict(house) if house else {},
+        tenants=tenants, complaints=complaints, tasks=tasks,
+        rules=rules, zones=zones, ov=ov)
+
+@app.route("/admin/invite", methods=["POST"])
+@admin_required
+def admin_invite():
+    house_id = session["house_id"]
+    name     = request.form.get("name", "").strip()
+    email    = request.form.get("email", "").strip().lower()
+
+    token      = secrets.token_urlsafe(32)
+    expires_at = datetime.utcnow() + timedelta(hours=72)
+
+    conn = get_db()
+    conn.execute("""
+        INSERT INTO invites (house_id, email, name, token, expires_at)
+        VALUES (?, ?, ?, ?, ?)
+    """, (house_id, email, name, token, expires_at))
+    conn.commit()
+    house = conn.execute("SELECT name FROM houses WHERE id=?", (house_id,)).fetchone()
+    conn.close()
+
+    _safe_send(send_invite_email, email, name, house["name"], token,
+               request.host_url.rstrip("/"))
+
+    return jsonify({"ok": True, "token": token})
+
+@app.route("/admin/complaint/validate", methods=["POST"])
+@admin_required
+def complaint_validate():
+    data         = request.get_json()
+    complaint_id = data.get("complaint_id")
+    target_id    = data.get("target_tenant_id")
+
+    conn = get_db()
+    conn.execute("UPDATE complaints SET status='resolved', xp_target_id=? WHERE id=?",
+                 (target_id, complaint_id))
+    if target_id:
+        conn.execute("UPDATE tenants SET xp = xp - 5 WHERE id=?", (target_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/admin/complaint/dismiss", methods=["POST"])
+@admin_required
+def complaint_dismiss():
+    data         = request.get_json()
+    complaint_id = data.get("complaint_id")
+    conn = get_db()
+    conn.execute("UPDATE complaints SET status='resolved' WHERE id=?", (complaint_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/admin/tenant/<int:tenant_id>", methods=["DELETE"])
+@admin_required
+def admin_remove_tenant(tenant_id):
+    house_id = session["house_id"]
+    conn = get_db()
+    tenant = conn.execute(
+        "SELECT * FROM tenants WHERE id=? AND house_id=?", (tenant_id, house_id)
+    ).fetchone()
+    conn.close()
+    if not tenant or tenant["is_admin"]:
+        return jsonify({"ok": False, "error": "Cannot remove"}), 400
+    delete_tenant_data(tenant_id)
+    return jsonify({"ok": True})
+
+@app.route("/admin/house/update", methods=["POST"])
+@admin_required
+def admin_house_update():
+    house_id = session["house_id"]
+    conn = get_db()
+    conn.execute("""
+        UPDATE houses SET cleaning_day=?, trash_freq=?, photo_required=?, split_type=?
+        WHERE id=?
+    """, (
+        int(request.form.get("cleaning_day", 6)),
+        request.form.get("trash_freq", "daily"),
+        1 if request.form.get("photo_required") == "yes" else 0,
+        request.form.get("split_type", "zones"),
+        house_id
+    ))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+# ── MAINTENANCE TICKETS (chiriasii raporteaza; owner-ul gestioneaza in consola) ──
+
+@app.route("/tickets")
+@login_required
+def tickets_page():
+    conn = get_db()
+    rows = conn.execute("""
+        SELECT m.*, t.name AS reporter
+        FROM maintenance_tickets m
+        LEFT JOIN tenants t ON t.id = m.tenant_id
+        WHERE m.house_id=?
+        ORDER BY CASE m.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END,
+                 m.created_at DESC
+    """, (session["house_id"],)).fetchall()
+    conn.close()
+    return render_template("tickets.html", tickets=[dict(r) for r in rows])
+
+@app.route("/tickets/add", methods=["POST"])
+@login_required
+def tickets_add():
+    data  = request.get_json() or {}
+    title = (data.get("title") or "").strip()
+    desc  = (data.get("description") or "").strip()
+    if len(title) < 3:
+        return jsonify({"ok": False, "error": "Title too short"}), 400
+    conn = get_db()
+    conn.execute("""
+        INSERT INTO maintenance_tickets (house_id, tenant_id, title, description)
+        VALUES (?,?,?,?)
+    """, (session["house_id"], session["tenant_id"], title, desc or None))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+# ── BUG REPORTS ─────────────────────────────────────────
+
+@app.route("/report")
+@login_required
+def report_page():
+    return render_template("report.html")
+
+@app.route("/report/bug", methods=["POST"])
+@login_required
+def report_bug():
+    data        = request.get_json() or {}
+    category    = (data.get("category") or "").strip()
+    message     = (data.get("message") or "").strip()
+    if not category:
+        return jsonify({"ok": False, "error": "Category required"}), 400
+
+    tenant_id = session.get("tenant_id")
+    house_id  = session.get("house_id")
+
+    conn = get_db()
+    tenant = conn.execute("SELECT name FROM tenants WHERE id=?", (tenant_id,)).fetchone()
+    house  = conn.execute("SELECT name FROM houses  WHERE id=?", (house_id,)).fetchone()
+    conn.execute("""
+        INSERT INTO bug_reports (tenant_id, house_id, tenant_name, house_name, category, message)
+        VALUES (?,?,?,?,?,?)
+    """, (
+        tenant_id, house_id,
+        tenant["name"] if tenant else None,
+        house["name"]  if house  else None,
+        category, message or None
+    ))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+# ── BUG REPORTS API (for future founder dashboard) ───────
+# GET /founder/reports  →  returns all bug_reports ordered by created_at DESC
+# PATCH /founder/reports/<id>/resolve  →  sets status='resolved'
+# These routes will be added when the founder dashboard is built.
+# The bug_reports table is ready and populated.
+
+# ── ZONE MANAGEMENT ─────────────────────────────────────
+
+@app.route("/admin/zones")
+@admin_required
+def admin_zones_get():
+    house_id = session["house_id"]
+    conn = get_db()
+    zones = [dict(z) for z in conn.execute(
+        "SELECT id, name, position FROM zones WHERE house_id=? AND is_active=1 ORDER BY position ASC",
+        (house_id,)
+    ).fetchall()]
+    conn.close()
+    return jsonify(zones)
+
+@app.route("/admin/zones/add", methods=["POST"])
+@admin_required
+def admin_zones_add():
+    house_id = session["house_id"]
+    data = request.get_json() or {}
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"ok": False, "error": "Name required"}), 400
+    conn = get_db()
+    max_pos = conn.execute(
+        "SELECT COALESCE(MAX(position),0) FROM zones WHERE house_id=? AND is_active=1", (house_id,)
+    ).fetchone()[0]
+    conn.execute("INSERT INTO zones (house_id, name, position) VALUES (?,?,?)", (house_id, name, max_pos + 1))
+    conn.commit()
+    zone_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+    conn.close()
+    return jsonify({"ok": True, "zone": {"id": zone_id, "name": name, "position": max_pos + 1}})
+
+@app.route("/admin/zones/delete", methods=["POST"])
+@admin_required
+def admin_zones_delete():
+    house_id = session["house_id"]
+    data = request.get_json() or {}
+    zone_id = data.get("id")
+    conn = get_db()
+    conn.execute("UPDATE zones SET is_active=0 WHERE id=? AND house_id=?", (zone_id, house_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/admin/zones/reorder", methods=["POST"])
+@admin_required
+def admin_zones_reorder():
+    house_id = session["house_id"]
+    data = request.get_json() or {}
+    ordered_ids = data.get("ids", [])
+    conn = get_db()
+    for i, zone_id in enumerate(ordered_ids):
+        conn.execute("UPDATE zones SET position=? WHERE id=? AND house_id=?", (i, zone_id, house_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+# ── GDPR ────────────────────────────────────────────────
+
+@app.route("/gdpr/export")
+@login_required
+def gdpr_export():
+    tenant_id = session["tenant_id"]
+    data      = export_tenant_data(tenant_id)
+    if not data:
+        abort(404)
+    response = app.response_class(
+        response=json.dumps(data, indent=2, default=str),
+        mimetype="application/json",
+        headers={"Content-Disposition": "attachment; filename=my-data.json"}
+    )
+    return response
+
+@app.route("/gdpr/delete", methods=["POST"])
+@login_required
+def gdpr_delete():
+    tenant_id = session["tenant_id"]
+    if session.get("is_admin"):
+        return jsonify({"ok": False, "error": "Admins cannot self-delete. Transfer admin first."}), 400
+    delete_tenant_data(tenant_id)
+    session.clear()
+    return jsonify({"ok": True})
+
+# ── STATIC PAGES ────────────────────────────────────────
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+@app.route("/terms")
+def terms():
+    return render_template("terms.html")
+
+# ── PENALTIES (manual trigger + auto APScheduler) ────────
+
+def _apply_penalties_all_houses():
+    """Apply -20 XP to all missed tasks across all houses. Called by APScheduler at midnight."""
+    yesterday = (today_local() - timedelta(days=1)).isoformat()
+    conn = get_db()
+    late_tasks = conn.execute("""
+        SELECT * FROM tasks WHERE is_locked=0 AND xp_applied=0 AND due_date<=?
+    """, (yesterday,)).fetchall()
+    for task in late_tasks:
+        conn.execute("UPDATE tenants SET xp = xp - 20 WHERE id=?", (task["tenant_id"],))
+        conn.execute("UPDATE tasks SET xp_applied=1 WHERE id=?", (task["id"],))
+    conn.commit()
+    conn.close()
+    print(f"[Scheduler] Midnight penalties applied: {len(late_tasks)} tasks penalized.")
+
+@app.route("/admin/apply-penalties", methods=["POST"])
+@admin_required
+def apply_penalties():
+    """Manual trigger for admin dashboard — same logic as the nightly job but scoped to this house."""
+    house_id  = session["house_id"]
+    yesterday = (today_local() - timedelta(days=1)).isoformat()
+    conn = get_db()
+    late_tasks = conn.execute("""
+        SELECT * FROM tasks
+        WHERE house_id=? AND is_locked=0 AND xp_applied=0 AND due_date<=?
+    """, (house_id, yesterday)).fetchall()
+
+    penalized = 0
+    for task in late_tasks:
+        conn.execute("UPDATE tenants SET xp = xp - 20 WHERE id=?", (task["tenant_id"],))
+        conn.execute("UPDATE tasks SET xp_applied=1 WHERE id=?", (task["id"],))
+        penalized += 1
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "penalized": penalized})
+
+# ── SETTINGS ────────────────────────────────────────────
+
+@app.route("/settings")
+@admin_required
+def settings():
+    house_id = session["house_id"]
+    conn     = get_db()
+    house    = dict(conn.execute("SELECT * FROM houses WHERE id=?", (house_id,)).fetchone())
+    conn.close()
+    return render_template("settings.html", house=house, session_name=session.get("name",""))
+
+# ── SCHEDULE ─────────────────────────────────────────────
+
+@app.route("/schedule")
+@login_required
+def schedule():
+    house_id  = session["house_id"]
+    tenant_id = session["tenant_id"]
+    today     = today_local()
+    tenants   = get_house_tenants(house_id)
+    conn      = get_db()
+    me        = dict(conn.execute("SELECT * FROM tenants WHERE id=?", (tenant_id,)).fetchone())
+
+    assignments    = get_cleaning_assignments(tenants, today)
+    upcoming_trash = get_upcoming_trash(tenants, 7, today=today)
+    week_num       = get_week_number(today)
+    deadline_str   = get_cleaning_deadline(today)
+
+    # Compute cleaning deadline date for task lookup
+    week_start = today - timedelta(days=today.weekday())
+    house_row  = conn.execute("SELECT cleaning_day FROM houses WHERE id=?", (house_id,)).fetchone()
+    clean_day  = house_row["cleaning_day"] if house_row else 6
+    clean_due  = week_start + timedelta(days=clean_day)
+
+    # Enrich assignments with persisted task status
+    for a in assignments:
+        task = conn.execute("""
+            SELECT * FROM tasks WHERE tenant_id=? AND type='cleaning' AND due_date=?
+        """, (a["tenant"]["id"], clean_due.isoformat())).fetchone()
+        a["task_obj"] = dict(task) if task else None
+
+    conn.close()
+    return render_template("schedule.html",
+        me=me, assignments=assignments,
+        upcoming_trash=upcoming_trash,
+        week_num=week_num, deadline=deadline_str,
+        today_iso=today.isoformat())
+
+# ── TASK GENERATION ─────────────────────────────────────
+
+@app.route("/tasks/generate", methods=["POST"])
+@login_required
+def generate_tasks():
+    """Genereaza taskurile zilei daca nu exista deja."""
+    conn = get_db()
+    generated = _generate_tasks_for_house(conn, session["house_id"], today_local())
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "generated": generated})
+
+# ── PROFILE ─────────────────────────────────────────────
+
+@app.route("/profile")
+@login_required
+def profile():
+    tenant_id = session["tenant_id"]
+    conn      = get_db()
+    me        = dict(conn.execute("SELECT * FROM tenants WHERE id=?", (tenant_id,)).fetchone())
+    tasks     = [dict(t) for t in conn.execute(
+        "SELECT * FROM tasks WHERE tenant_id=? ORDER BY due_date DESC LIMIT 20", (tenant_id,)
+    ).fetchall()]
+    conn.close()
+    return render_template("profile.html", me=me, tasks=tasks)
+
+# ── BILLS ────────────────────────────────────────────────
+
+@app.route("/bills")
+@login_required
+def bills():
+    house_id  = session["house_id"]
+    today     = today_local()
+    month     = today.strftime("%Y-%m")
+    month_display = today.strftime("%B %Y")
+
+    conn    = get_db()
+    config_ = conn.execute("SELECT * FROM bills_config WHERE house_id=?", (house_id,)).fetchone()
+    tenants = [t for t in get_house_tenants(house_id) if t["is_admin"] != 2]
+    n       = max(len(tenants), 1)
+
+    utils = [dict(u) for u in conn.execute(
+        "SELECT * FROM utilities WHERE house_id=? AND month=? ORDER BY name", (house_id, month)
+    ).fetchall()]
+
+    expenses = [dict(e) for e in conn.execute("""
+        SELECT ce.*, tn.name AS tenant_name
+        FROM common_expenses ce
+        LEFT JOIN tenants tn ON ce.tenant_id = tn.id
+        WHERE ce.house_id=? AND ce.month=?
+        ORDER BY ce.created_at DESC
+    """, (house_id, month)).fetchall()]
+
+    conn.close()
+
+    rent_amount   = config_["rent_amount"]   if config_ else 0
+    rent_due_date = config_["rent_due_date"] if config_ else None
+    common_budget = config_["common_budget"] if config_ else 0
+    rent_per      = round(rent_amount / n, 2) if rent_amount else 0
+    total_utils   = round(sum(u["amount"] for u in utils), 2)
+    utils_per     = round(total_utils / n, 2) if total_utils else 0
+    total_spent   = round(sum(e["amount"] for e in expenses), 2)
+
+    return render_template("bills.html",
+        month=month, month_display=month_display,
+        config=dict(config_) if config_ else {"rent_amount": 0, "common_budget": 0},
+        tenants=tenants, n=n,
+        utilities=utils, common_expenses=expenses,
+        rent_amount=rent_amount, rent_per=rent_per, rent_due_date=rent_due_date,
+        total_utils=total_utils, utils_per=utils_per,
+        common_budget=common_budget, total_spent=total_spent,
+        is_admin=session.get("is_admin"),
+        me_id=session["tenant_id"],
+    )
+
+@app.route("/bills/rent/update", methods=["POST"])
+@admin_required
+def bills_rent_update():
+    house_id = session["house_id"]
+    data     = request.get_json()
+    amount   = float(data.get("amount", 0))
+    due_date = data.get("due_date") or None
+    conn = get_db()
+    if conn.execute("SELECT id FROM bills_config WHERE house_id=?", (house_id,)).fetchone():
+        conn.execute("UPDATE bills_config SET rent_amount=?, rent_due_date=?, updated_at=? WHERE house_id=?",
+                     (amount, due_date, datetime.utcnow(), house_id))
+    else:
+        conn.execute("INSERT INTO bills_config (house_id, rent_amount, rent_due_date) VALUES (?,?,?)",
+                     (house_id, amount, due_date))
+    conn.commit()
+    tenants = [t for t in get_house_tenants(house_id) if t["is_admin"] != 2]
+    n = max(len(tenants), 1)
+    emails = [t["email"] for t in tenants]
+    house  = conn.execute("SELECT name FROM houses WHERE id=?", (house_id,)).fetchone()
+    conn.close()
+    _safe_send(send_rent_update_email, emails, house["name"], amount, round(amount / n, 2))
+    return jsonify({"ok": True, "per_person": round(amount / n, 2)})
+
+@app.route("/bills/budget/update", methods=["POST"])
+@admin_required
+def bills_budget_update():
+    house_id = session["house_id"]
+    amount   = float(request.get_json().get("amount", 0))
+    conn = get_db()
+    if conn.execute("SELECT id FROM bills_config WHERE house_id=?", (house_id,)).fetchone():
+        conn.execute("UPDATE bills_config SET common_budget=?, updated_at=? WHERE house_id=?",
+                     (amount, datetime.utcnow(), house_id))
+    else:
+        conn.execute("INSERT INTO bills_config (house_id, common_budget) VALUES (?,?)", (house_id, amount))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/bills/utility/add", methods=["POST"])
+@admin_required
+def bills_utility_add():
+    house_id = session["house_id"]
+    data     = request.get_json()
+    name     = data.get("name", "").strip()
+    amount   = float(data.get("amount", 0))
+    icon     = data.get("icon", "ti-bolt")
+    due_date = data.get("due_date") or None
+    month    = today_local().strftime("%Y-%m")
+    if not name:
+        return jsonify({"ok": False, "error": "Name required"}), 400
+    conn = get_db()
+    conn.execute("INSERT INTO utilities (house_id, name, icon, amount, month, due_date) VALUES (?,?,?,?,?,?)",
+                 (house_id, name, icon, amount, month, due_date))
+    conn.commit()
+    row = conn.execute("SELECT * FROM utilities WHERE house_id=? AND name=? AND month=? ORDER BY id DESC LIMIT 1",
+                       (house_id, name, month)).fetchone()
+    conn.close()
+    return jsonify({"ok": True, "id": row["id"]})
+
+@app.route("/bills/utility/update", methods=["POST"])
+@admin_required
+def bills_utility_update():
+    data     = request.get_json()
+    util_id  = data.get("id")
+    house_id = session["house_id"]
+    conn = get_db()
+    current  = conn.execute("SELECT amount, due_date FROM utilities WHERE id=? AND house_id=?",
+                             (util_id, house_id)).fetchone()
+    if not current:
+        conn.close()
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    amount   = float(data["amount"]) if "amount" in data else current["amount"]
+    due_date = data["due_date"] if "due_date" in data else current["due_date"]
+    conn.execute("UPDATE utilities SET amount=?, due_date=?, updated_at=? WHERE id=? AND house_id=?",
+                 (amount, due_date, datetime.utcnow(), util_id, house_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/bills/utility/delete", methods=["POST"])
+@admin_required
+def bills_utility_delete():
+    util_id  = request.get_json().get("id")
+    house_id = session["house_id"]
+    conn = get_db()
+    conn.execute("DELETE FROM utilities WHERE id=? AND house_id=?", (util_id, house_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/bills/expense/add", methods=["POST"])
+@login_required
+def bills_expense_add():
+    house_id  = session["house_id"]
+    tenant_id = session["tenant_id"]
+    data      = request.get_json()
+    desc      = data.get("description", "").strip()
+    amount    = float(data.get("amount", 0))
+    month     = today_local().strftime("%Y-%m")
+    if not desc or amount <= 0:
+        return jsonify({"ok": False, "error": "Invalid data"}), 400
+    conn = get_db()
+    conn.execute("INSERT INTO common_expenses (house_id, tenant_id, description, amount, month) VALUES (?,?,?,?,?)",
+                 (house_id, tenant_id, desc, amount, month))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+@app.route("/bills/expense/delete", methods=["POST"])
+@admin_required
+def bills_expense_delete():
+    expense_id = request.get_json().get("id")
+    house_id   = session["house_id"]
+    conn = get_db()
+    conn.execute("DELETE FROM common_expenses WHERE id=? AND house_id=?", (expense_id, house_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+# ── VACATION ─────────────────────────────────────────────
+
+@app.route("/vacation/set", methods=["POST"])
+@login_required
+def vacation_set():
+    data  = request.get_json() or {}
+    until = data.get("until", "").strip()
+    if not until:
+        return jsonify({"ok": False, "error": "Missing date"}), 400
+    db = get_db()
+    db.execute("UPDATE tenants SET on_vacation=1, vacation_until=? WHERE id=?",
+               (until, session["tenant_id"]))
+    db.commit()
+    db.close()
+    return jsonify({"ok": True})
+
+@app.route("/vacation/clear", methods=["POST"])
+@login_required
+def vacation_clear():
+    db = get_db()
+    db.execute("UPDATE tenants SET on_vacation=0, vacation_until=NULL WHERE id=?",
+               (session["tenant_id"],))
+    db.commit()
+    db.close()
+    return jsonify({"ok": True})
+
+@app.route("/admin/vacation/set", methods=["POST"])
+@admin_required
+def admin_vacation_set():
+    data      = request.get_json() or {}
+    tenant_id = data.get("tenant_id")
+    active    = data.get("active", False)
+    until     = data.get("until")
+    if not tenant_id:
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    if active:
+        db.execute("UPDATE tenants SET on_vacation=0, vacation_until=NULL WHERE id=? AND house_id=?",
+                   (tenant_id, session["house_id"]))
+    else:
+        db.execute("UPDATE tenants SET on_vacation=1, vacation_until=? WHERE id=? AND house_id=?",
+                   (until, tenant_id, session["house_id"]))
+    db.commit()
+    db.close()
+    return jsonify({"ok": True})
+
+# ── SET LANGUAGE ──────────────────────────────────────────
+
+@app.route("/set-lang", methods=["POST"])
+def set_lang():
+    lang = (request.get_json() or {}).get("lang", "en")
+    if lang in ("en", "nl", "de", "fr"):
+        session["lang"] = lang
+    return jsonify({"ok": True})
+
+# ── PUSH NOTIFICATIONS ───────────────────────────────────
+
+@app.route("/push/public-key")
+@login_required
+def push_public_key():
+    return jsonify({"publicKey": config.VAPID_PUBLIC_KEY})
+
+@app.route("/push/subscribe", methods=["POST"])
+@login_required
+def push_subscribe():
+    data = request.get_json() or {}
+    endpoint = data.get("endpoint")
+    keys = data.get("keys", {})
+    p256dh = keys.get("p256dh")
+    auth = keys.get("auth")
+    if not endpoint or not p256dh or not auth:
+        return jsonify({"ok": False, "error": "Invalid subscription"}), 400
+    tenant_id = session["tenant_id"]
+    db = get_db()
+    db.execute("""
+        INSERT INTO push_subscriptions (tenant_id, endpoint, p256dh, auth) VALUES (?,?,?,?)
+        ON CONFLICT(endpoint) DO UPDATE SET tenant_id=excluded.tenant_id, p256dh=excluded.p256dh, auth=excluded.auth
+    """, (tenant_id, endpoint, p256dh, auth))
+    db.commit()
+    db.close()
+    return jsonify({"ok": True})
+
+@app.route("/push/unsubscribe", methods=["POST"])
+@login_required
+def push_unsubscribe():
+    endpoint = (request.get_json() or {}).get("endpoint")
+    if not endpoint:
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    db.execute("DELETE FROM push_subscriptions WHERE endpoint=?", (endpoint,))
+    db.commit()
+    db.close()
+    return jsonify({"ok": True})
+
+# ── HOUSE RULES ──────────────────────────────────────────
+
+@app.route("/admin/rules/add", methods=["POST"])
+@admin_required
+def admin_rules_add():
+    house_id = session["house_id"]
+    body = (request.get_json() or {}).get("body", "").strip()
+    if not body:
+        return jsonify({"ok": False, "error": "Empty rule"}), 400
+    db = get_db()
+    pos = (db.execute("SELECT COUNT(*) FROM house_rules WHERE house_id=?", (house_id,)).fetchone()[0])
+    db.execute("INSERT INTO house_rules (house_id, body, position) VALUES (?,?,?)", (house_id, body, pos))
+    db.commit()
+    row = db.execute("SELECT * FROM house_rules WHERE house_id=? ORDER BY id DESC LIMIT 1", (house_id,)).fetchone()
+    send_push_to_house(db, house_id, "Regulile casei s-au schimbat", f"O regulă nouă a fost adăugată: {body}")
+    db.close()
+    return jsonify({"ok": True, "rule": {"id": row["id"], "body": row["body"]}})
+
+@app.route("/admin/rules/delete", methods=["POST"])
+@admin_required
+def admin_rules_delete():
+    house_id = session["house_id"]
+    rule_id  = (request.get_json() or {}).get("id")
+    if not rule_id:
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    db.execute("DELETE FROM house_rules WHERE id=? AND house_id=?", (rule_id, house_id))
+    db.commit()
+    send_push_to_house(db, house_id, "Regulile casei s-au schimbat", "O regulă a fost eliminată din regulament.")
+    db.close()
+    return jsonify({"ok": True})
+
+# ── MESSAGES ─────────────────────────────────────────────
+
+@app.route("/messages")
+@login_required
+def messages():
+    house_id  = session["house_id"]
+    tenant_id = session["tenant_id"]
+    db = get_db()
+    msgs = db.execute(
+        "SELECT m.id, m.body, m.sent_at, t.name AS sender_name, t.id AS sender_id "
+        "FROM messages m JOIN tenants t ON t.id=m.tenant_id "
+        "WHERE m.house_id=? ORDER BY m.sent_at ASC",
+        (house_id,)
+    ).fetchall()
+    me = db.execute("SELECT * FROM tenants WHERE id=?", (tenant_id,)).fetchone()
+    db.close()
+    return render_template("messages.html", msgs=msgs, me=me)
+
+@app.route("/messages/send", methods=["POST"])
+@login_required
+def messages_send():
+    house_id  = session["house_id"]
+    tenant_id = session["tenant_id"]
+    body = (request.get_json() or {}).get("body", "").strip()
+    if not body:
+        return jsonify({"ok": False}), 400
+    db = get_db()
+    db.execute("INSERT INTO messages (house_id, tenant_id, body) VALUES (?,?,?)",
+               (house_id, tenant_id, body))
+    db.commit()
+    row = db.execute(
+        "SELECT m.id, m.body, m.sent_at, t.name AS sender_name FROM messages m "
+        "JOIN tenants t ON t.id=m.tenant_id WHERE m.tenant_id=? ORDER BY m.id DESC LIMIT 1",
+        (tenant_id,)
+    ).fetchone()
+    db.close()
+    return jsonify({"ok": True, "msg": {"id": row["id"], "body": row["body"],
+                                        "sent_at": row["sent_at"], "sender_name": row["sender_name"]}})
+
+@app.route("/messages/poll")
+@login_required
+def messages_poll():
+    house_id  = session["house_id"]
+    after_id  = int(request.args.get("after", 0))
+    db = get_db()
+    msgs = db.execute(
+        "SELECT m.id, m.body, m.sent_at, t.name AS sender_name, t.id AS sender_id "
+        "FROM messages m JOIN tenants t ON t.id=m.tenant_id "
+        "WHERE m.house_id=? AND m.id>? ORDER BY m.sent_at ASC",
+        (house_id, after_id)
+    ).fetchall()
+    db.close()
+    return jsonify([dict(r) for r in msgs])
+
+# ── APP SETTINGS ──────────────────────────────────────────
+
+@app.route("/app-settings")
+@login_required
+def app_settings():
+    from datetime import date, timedelta
+    tenant_id = session["tenant_id"]
+    db = get_db()
+    me = db.execute("SELECT * FROM tenants WHERE id=?", (tenant_id,)).fetchone()
+    db.close()
+    today = today_local()
+    return render_template("app_settings.html", me=me,
+        today_str=today.isoformat(),
+        tomorrow_str=(today + timedelta(days=1)).isoformat()
+    )
+
+# ── APSCHEDULER JOBS ────────────────────────────────────
+
+def _send_daily_task_reminders():
+    """08:00 (ora casei) — email to every tenant who has a task due today."""
+    today = today_local().isoformat()
+    conn = get_db()
+    tasks = conn.execute("""
+        SELECT t.*, ten.email, ten.name AS tenant_name, h.name AS house_name
+        FROM tasks t
+        JOIN tenants ten ON ten.id = t.tenant_id
+        JOIN houses h ON h.id = t.house_id
+        WHERE t.due_date=? AND t.is_locked=0
+    """, (today,)).fetchall()
+    conn.close()
+    for task in tasks:
+        _safe_send(send_task_reminder_email, task["email"], task["tenant_name"], task["description"], task["house_name"])
+    print(f"[Scheduler] Morning reminders sent: {len(tasks)}")
+
+
+def _send_missed_task_emails():
+    """Called after penalties are applied — notify tenants whose task was just penalized."""
+    yesterday = (today_local() - timedelta(days=1)).isoformat()
+    conn = get_db()
+    tasks = conn.execute("""
+        SELECT t.*, ten.email, ten.name AS tenant_name, h.name AS house_name
+        FROM tasks t
+        JOIN tenants ten ON ten.id = t.tenant_id
+        JOIN houses h ON h.id = t.house_id
+        WHERE t.is_locked=0 AND t.xp_applied=0 AND t.due_date<=?
+    """, (yesterday,)).fetchall()
+    conn.close()
+    for task in tasks:
+        _safe_send(send_task_missed_email, task["email"], task["tenant_name"], task["description"], task["house_name"])
+    print(f"[Scheduler] Missed-task emails sent: {len(tasks)}")
+
+
+def _midnight_jobs():
+    """00:00 (ora casei) — apply penalties then notify affected tenants."""
+    _send_missed_task_emails()
+    _apply_penalties_all_houses()
+
+
+def _send_weekly_summaries():
+    """Sunday 20:00 (ora casei) — send weekly recap to every tenant in every house."""
+    today = today_local().isoformat()
+    week_start = (today_local() - timedelta(days=6)).isoformat()
+    conn = get_db()
+    tenants = conn.execute("SELECT * FROM tenants WHERE house_id IS NOT NULL").fetchall()
+    for tenant in tenants:
+        house = conn.execute("SELECT * FROM houses WHERE id=?", (tenant["house_id"],)).fetchone()
+        if not house:
+            continue
+        tasks_total = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE tenant_id=? AND due_date BETWEEN ? AND ?",
+            (tenant["id"], week_start, today)).fetchone()[0]
+        tasks_done = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE tenant_id=? AND due_date BETWEEN ? AND ? AND is_locked=1",
+            (tenant["id"], week_start, today)).fetchone()[0]
+        all_tenants = conn.execute(
+            "SELECT id, xp FROM tenants WHERE house_id=? ORDER BY xp DESC",
+            (tenant["house_id"],)).fetchall()
+        rank = next((i+1 for i, t in enumerate(all_tenants) if t["id"] == tenant["id"]), 1)
+        _safe_send(send_weekly_summary_email,
+            tenant["email"], tenant["name"], house["name"],
+            tasks_done, tasks_total, tenant["xp"], rank, len(all_tenants)
+        )
+    conn.close()
+    print(f"[Scheduler] Weekly summaries sent: {len(tenants)}")
+
+
+def _cleanup_old_task_photos():
+    """Delete task photos older than 7 days from disk and DB."""
+    import os
+    from datetime import timedelta
+    cutoff = (datetime.utcnow() - timedelta(days=7)).isoformat()
+    with app.app_context():
+        conn = get_db()
+        old = conn.execute(
+            "SELECT id, photo_path FROM tasks WHERE photo_path IS NOT NULL AND locked_at < ?",
+            (cutoff,)
+        ).fetchall()
+        for row in old:
+            path = os.path.join(app.root_path, "static", row["photo_path"])
+            try:
+                if os.path.exists(path):
+                    os.remove(path)
+            except Exception:
+                pass
+            conn.execute("UPDATE tasks SET photo_path=NULL WHERE id=?", (row["id"],))
+        conn.commit()
+        conn.close()
+        print(f"[Scheduler] Cleaned {len(old)} old task photos")
+
+
+def _send_evening_push_reminders():
+    """20:00 (ora casei) — push notifications for tomorrow's trash/cleaning tasks and bills due tomorrow."""
+    tomorrow = (today_local() + timedelta(days=1)).isoformat()
+    conn = get_db()
+
+    tasks = conn.execute("""
+        SELECT t.tenant_id, t.type FROM tasks t
+        WHERE t.due_date=? AND t.is_locked=0
+    """, (tomorrow,)).fetchall()
+    for task in tasks:
+        if task["type"] == "trash":
+            send_push_to_tenant(conn, task["tenant_id"], "Gunoiul te așteaptă 🗑️",
+                                 "Mâine ai de dus gunoiul.")
+        elif task["type"] == "cleaning":
+            send_push_to_tenant(conn, task["tenant_id"], "Curățenie mâine 🧹",
+                                 "Mâine ai de făcut curățenie.")
+
+    houses = conn.execute("""
+        SELECT house_id, rent_amount FROM bills_config
+        WHERE rent_due_date=? AND rent_amount > 0
+    """, (tomorrow,)).fetchall()
+    for row in houses:
+        send_push_to_house(conn, row["house_id"], "Chiria e scadentă mâine 🏠",
+                            f"Suma de plată: €{row['rent_amount']:.2f}", url="/bills")
+
+    utils = conn.execute("""
+        SELECT house_id, name, amount FROM utilities
+        WHERE due_date=? AND amount > 0
+    """, (tomorrow,)).fetchall()
+    for row in utils:
+        send_push_to_house(conn, row["house_id"], f"Factura la {row['name']} e scadentă mâine",
+                            f"Suma de plată: €{row['amount']:.2f}", url="/bills")
+
+    conn.close()
+    print(f"[Scheduler] Evening push reminders: {len(tasks)} tasks, {len(houses)} rents, {len(utils)} utilities")
+
+
+def _generate_tasks_all_houses():
+    """00:05 (ora casei) — ensure today's tasks exist for every house (so reminders/penalties have data)."""
+    today = today_local()
+    conn = get_db()
+    house_ids = [r["id"] for r in conn.execute("SELECT id FROM houses").fetchall()]
+    total = 0
+    for hid in house_ids:
+        total += _generate_tasks_for_house(conn, hid, today)
+    conn.commit()
+    conn.close()
+    print(f"[Scheduler] Daily tasks generated: {total}")
+
+
+_scheduler = BackgroundScheduler(timezone=config.APP_TIMEZONE)
+_scheduler.add_job(_generate_tasks_all_houses, "cron", hour=0,  minute=5,  id="generate_tasks")
+_scheduler.add_job(_midnight_jobs,             "cron", hour=0,  minute=0,  id="midnight_jobs")
+_scheduler.add_job(_send_daily_task_reminders, "cron", hour=8,  minute=0,  id="morning_reminders")
+_scheduler.add_job(_send_weekly_summaries,     "cron", day_of_week="sun", hour=20, minute=0, id="weekly_summary")
+_scheduler.add_job(_cleanup_old_task_photos,   "cron", hour=3,  minute=0,  id="photo_cleanup")
+_scheduler.add_job(_send_evening_push_reminders, "cron", hour=20, minute=0, id="evening_push")
+
+def _start_scheduler():
+    """Start the scheduler exactly once — avoids the Werkzeug reloader double-start."""
+    if not _scheduler.running:
+        _scheduler.start()
+        atexit.register(lambda: _scheduler.shutdown(wait=False))
+
+# ── RUN ──────────────────────────────────────────────────
+
+if __name__ == "__main__":
+    init_db()
+    debug = True
+    # Start the scheduler once: in the reloader child (debug) or the sole process (no debug).
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        _start_scheduler()
+    app.run(debug=debug, port=5000)

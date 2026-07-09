@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>House Harmony</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #F2F2F7;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      background: white;
+      border-radius: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 36px 28px;
+      width: 100%; max-width: 400px;
+    }
+    .logo {
+      width: 56px; height: 56px;
+      background: #1C1C1E;
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+    }
+    .tab-bar {
+      display: flex; gap: 4px;
+      background: #F2F2F7;
+      border-radius: 14px; padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab-btn {
+      flex: 1; padding: 9px;
+      border: none; border-radius: 10px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      background: transparent; color: #8E8E93;
+      font-family: inherit;
+    }
+    .tab-btn.active {
+      background: white; color: #1C1C1E;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .input-group { margin-bottom: 14px; }
+    .input-label {
+      font-size: 11px; font-weight: 700;
+      color: #8E8E93; text-transform: uppercase;
+      letter-spacing: 0.06em; display: block; margin-bottom: 7px;
+    }
+    .input-field {
+      width: 100%;
+      border: 1.5px solid #E5E5EA;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15px; font-family: inherit;
+      outline: none; background: #FAFAFA; color: #1C1C1E;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .input-field:focus { border-color: #1C1C1E; background: white; }
+    .input-field::placeholder { color: #C7C7CC; }
+    .input-wrap { position: relative; }
+    .input-wrap .input-field { padding-right: 44px; }
+    .toggle-pw {
+      position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: #8E8E93; font-size: 18px; padding: 0;
+    }
+    .btn-primary {
+      width: 100%; padding: 15px;
+      background: #1C1C1E; color: white;
+      border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:active { transform: scale(0.98); }
+    .error-box {
+      background: #FFEBEE; border: 1px solid #FFCDD2;
+      border-radius: 12px; padding: 12px 14px;
+      font-size: 13px; color: #B71C1C;
+      margin-bottom: 18px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0; color: #C7C7CC; font-size: 12px;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: #F2F2F7;
+    }
+    .privacy-note {
+      font-size: 12px; color: #8E8E93;
+      text-align: center; margin-top: 20px; line-height: 1.5;
+    }
+    .privacy-note a { color: #1C1C1E; text-decoration: underline; }
+    .strength-bar {
+      height: 4px; border-radius: 99px;
+      background: #F2F2F7; margin-top: 8px; overflow: hidden;
+    }
+    .strength-fill {
+      height: 100%; border-radius: 99px;
+      width: 0%; transition: width 0.3s, background 0.3s;
+    }
+    .gdpr-box {
+      border: 1.5px solid #E5E5EA; border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 14px;
+      background: #FAFAFA; cursor: pointer;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .gdpr-box.checked { border-color: #1C1C1E; background: #F9F9F9; }
+    .gdpr-row { display: flex; align-items: flex-start; gap: 12px; }
+    .gdpr-checkbox {
+      width: 22px; height: 22px; border-radius: 7px;
+      border: 2px solid #E5E5EA; background: white;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+      transition: all 0.18s;
+    }
+    .gdpr-box.checked .gdpr-checkbox { border-color: #1C1C1E; background: #1C1C1E; }
+    .gdpr-text { font-size: 13px; color: #636366; line-height: 1.5; }
+    .gdpr-text a { color: #1C1C1E; text-decoration: underline; }
+    .owner-link { display:block; text-align:center; font-size:13px; color:#8E8E93; margin-top:20px; text-decoration:none; }
+    .owner-link:hover { color:#1C1C1E; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <!-- LOGO -->
+  <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:28px;">
+    <!-- Logo B -->
+    <svg width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="2" y="8" width="34" height="34" rx="10" fill="#1C1C1E"/>
+      <rect x="16" y="16" width="34" height="34" rx="10" fill="#1C1C1E" opacity="0.22"/>
+      <circle cx="43" cy="9" r="6" fill="#FF9500"/>
+    </svg>
+    <div style="text-align:left;">
+      <div style="font-size:22px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;line-height:1.1;">House Harmony</div>
+      <div style="font-size:13px;color:#8E8E93;margin-top:2px;">{{ t.login_subtitle }}</div>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  {% if error %}
+  <div class="error-box">
+    <i class="ti ti-alert-circle" style="font-size:16px;flex-shrink:0;"></i>
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <button class="tab-btn {% if tab != 'register' %}active{% endif %}" onclick="switchTab('login')">{{ t.login_signin_tab }}</button>
+    <button class="tab-btn {% if tab == 'register' %}active{% endif %}" onclick="switchTab('register')">{{ t.login_register_tab }}</button>
+  </div>
+
+  <!-- LOGIN FORM -->
+  <div id="loginForm" style="display: {% if tab == 'register' %}none{% else %}block{% endif %};">
+    <form method="POST" action="/login">
+      <div class="input-group">
+        <label class="input-label">{{ t.login_email_lbl }}</label>
+        <input class="input-field" type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">{{ t.login_password_lbl }}</label>
+        <div class="input-wrap">
+          <input class="input-field" type="password" name="password" id="loginPw" placeholder="••••••••" required autocomplete="current-password" />
+          <button type="button" class="toggle-pw" onclick="togglePw('loginPw', this)">
+            <i class="ti ti-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">
+        <i class="ti ti-login" style="font-size:17px;"></i>
+        {{ t.login_signin_btn }}
+      </button>
+    </form>
+  </div>
+
+  <!-- JOIN-WITH-CODE FORM -->
+  <div id="registerForm" style="display: {% if tab == 'register' %}block{% else %}none{% endif %};">
+    <form method="POST" action="/join" id="joinForm">
+      <div class="input-group">
+        <label class="input-label">{{ t.login_house_code_lbl }}</label>
+        <input class="input-field" type="text" name="code" placeholder="7K2P9" required
+          maxlength="5" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;"
+          oninput="this.value=this.value.toUpperCase()" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">{{ t.login_your_name }}</label>
+        <input class="input-field" type="text" name="name" placeholder="Jan de Vries" required autocomplete="name" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">{{ t.login_email_lbl }}</label>
+        <input class="input-field" type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">{{ t.invite_phone_lbl }}</label>
+        <input class="input-field" type="tel" name="phone" placeholder="+40 7xx xxx xxx" autocomplete="tel" />
+      </div>
+      <div class="input-group">
+        <label class="input-label">{{ t.invite_password_lbl }}</label>
+        <div class="input-wrap">
+          <input class="input-field" type="password" name="password" id="regPw"
+            placeholder="••••••••" required autocomplete="new-password"
+            oninput="checkStrength(this.value)" />
+          <button type="button" class="toggle-pw" onclick="togglePw('regPw', this)">
+            <i class="ti ti-eye"></i>
+          </button>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <div style="font-size:11px;color:#8E8E93;margin-top:4px;" id="strengthLabel"></div>
+      </div>
+
+      <!-- GDPR CONSENT -->
+      <div class="gdpr-box" id="gdprBox" onclick="toggleGdpr()">
+        <div class="gdpr-row">
+          <div class="gdpr-checkbox" id="gdprCheck">
+            <i class="ti ti-check" style="font-size:13px;color:white;display:none;" id="gdprIcon"></i>
+          </div>
+          <div class="gdpr-text">
+            {{ t.invite_gdpr_text }}
+            <a href="/privacy" target="_blank" onclick="event.stopPropagation()">{{ t.nav_privacy }}</a> and
+            <a href="/terms" target="_blank" onclick="event.stopPropagation()">{{ t.nav_terms }}</a>.
+            {{ t.invite_gdpr_data }}
+          </div>
+        </div>
+      </div>
+      <input type="hidden" name="gdpr_consent" id="gdprInput" value="no" />
+
+      <button type="submit" class="btn-primary" id="joinBtn" disabled>
+        <i class="ti ti-home-plus" style="font-size:17px;"></i>
+        {{ t.login_join_btn }}
+      </button>
+    </form>
+    <a href="/owner/register" class="owner-link"><i class="ti ti-building"></i> {{ t.login_owner_link }}</a>
+  </div>
+
+</div>
+
+<script>
+function switchTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('loginForm').style.display    = isLogin ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = isLogin ? 'none'  : 'block';
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', isLogin ? i === 0 : i === 1);
+  });
+}
+
+let gdprChecked = false;
+function toggleGdpr() {
+  gdprChecked = !gdprChecked;
+  const box   = document.getElementById('gdprBox');
+  const icon  = document.getElementById('gdprIcon');
+  const input = document.getElementById('gdprInput');
+  const btn   = document.getElementById('joinBtn');
+  box.classList.toggle('checked', gdprChecked);
+  icon.style.display  = gdprChecked ? 'block' : 'none';
+  input.value          = gdprChecked ? 'yes' : 'no';
+  btn.disabled         = !gdprChecked;
+}
+
+function togglePw(id, btn) {
+  const input = document.getElementById(id);
+  const isText = input.type === 'text';
+  input.type = isText ? 'password' : 'text';
+  btn.querySelector('i').className = isText ? 'ti ti-eye' : 'ti ti-eye-off';
+}
+
+function checkStrength(pw) {
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  let score = 0;
+  if (pw.length >= 8)  score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const cfg = [
+    { w: '0%',   bg: '#F2F2F7', t: '' },
+    { w: '25%',  bg: '#FF3B30', t: '{{ t.pw_weak }}' },
+    { w: '50%',  bg: '#FF9500', t: '{{ t.pw_fair }}' },
+    { w: '75%',  bg: '#34C759', t: '{{ t.pw_good }}' },
+    { w: '100%', bg: '#34C759', t: '{{ t.pw_strong }}' },
+  ];
+  fill.style.width      = cfg[score].w;
+  fill.style.background = cfg[score].bg;
+  label.textContent     = cfg[score].t;
+  label.style.color     = cfg[score].bg;
+}
+</script>
+</body>
+</html>

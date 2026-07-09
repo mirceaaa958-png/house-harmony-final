@@ -1,0 +1,4 @@
+{% macro house_subheader(house, hid, active, title) %}
+<a href="/owner/house/{{ hid }}" class="back-link"><i class="ti ti-arrow-left"></i> {{ house.name or 'Casa mea' }}</a>
+<div class="sub-title">{{ title }}</div>
+{% endmacro %}

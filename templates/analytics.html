@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Harmony — Analytics</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;background:#0F0F0F;min-height:100vh;color:white;}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:#161616;border-right:0.5px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;z-index:50;}
+    .sidebar-logo{padding:24px 20px 20px;border-bottom:0.5px solid rgba(255,255,255,0.06);}
+    .sidebar-logo-icon{width:36px;height:36px;border-radius:10px;background:white;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+    .sidebar-nav{padding:16px 12px;flex:1;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:500;color:rgba(255,255,255,0.4);cursor:pointer;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;transition:all 0.15s;}
+    .nav-item:hover{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7);}
+    .nav-item.active{background:rgba(255,255,255,0.08);color:white;}
+    .nav-item i{font-size:17px;}
+    .sidebar-footer{padding:16px 12px;border-top:0.5px solid rgba(255,255,255,0.06);}
+    .founder-pill{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.05);}
+    .founder-avatar{width:30px;height:30px;border-radius:8px;background:white;color:#0F0F0F;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+    .main{margin-left:220px;padding:32px 32px 60px;min-height:100vh;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;}
+    .page-title{font-size:22px;font-weight:700;letter-spacing:-0.4px;}
+    .page-sub{font-size:13px;color:rgba(255,255,255,0.35);margin-top:3px;}
+    .live-badge{display:flex;align-items:center;gap:7px;background:rgba(52,199,89,0.12);border:0.5px solid rgba(52,199,89,0.25);border-radius:99px;padding:6px 14px;font-size:12px;font-weight:600;color:#34C759;}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#34C759;animation:livepulse 2s infinite;}
+    @keyframes livepulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(0.8)}}
+
+    /* FILTER BAR */
+    .filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+    .filter-btn{padding:7px 16px;border-radius:10px;font-size:13px;font-weight:600;border:0.5px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.5);cursor:pointer;font-family:inherit;transition:all 0.15s;}
+    .filter-btn:hover{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.8);}
+    .filter-btn.active{background:white;color:#0F0F0F;border-color:white;}
+    .filter-sep{width:1px;height:24px;background:rgba(255,255,255,0.08);}
+
+    /* STAT ROW */
+    .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px;}
+    .kpi-card{background:#161616;border:0.5px solid rgba(255,255,255,0.08);border-radius:16px;padding:18px;transition:border-color 0.3s;}
+    .kpi-card.flash{border-color:rgba(52,199,89,0.4);}
+    .kpi-label{font-size:11px;font-weight:600;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;}
+    .kpi-value{font-size:26px;font-weight:800;letter-spacing:-0.8px;color:white;margin-bottom:5px;}
+    .kpi-delta{font-size:12px;font-weight:600;display:flex;align-items:center;gap:3px;}
+    .up{color:#34C759;} .down{color:#FF3B30;} .neu{color:rgba(255,255,255,0.3);}
+
+    /* CHART CARDS */
+    .chart-card{background:#161616;border:0.5px solid rgba(255,255,255,0.08);border-radius:18px;padding:22px;}
+    .chart-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;}
+    .chart-title{font-size:14px;font-weight:600;color:white;}
+    .chart-sub{font-size:12px;color:rgba(255,255,255,0.3);margin-top:3px;}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+    .grid31{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+    .grid13{display:grid;grid-template-columns:1fr 2fr;gap:16px;margin-bottom:16px;}
+
+    /* FUNNEL */
+    .funnel-row{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:0.5px solid rgba(255,255,255,0.04);}
+    .funnel-row:last-child{border-bottom:none;}
+    .funnel-label{font-size:13px;color:rgba(255,255,255,0.6);min-width:130px;}
+    .funnel-bar-bg{flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;}
+    .funnel-bar-fill{height:100%;border-radius:99px;transition:width 1s ease;}
+    .funnel-val{font-size:13px;font-weight:700;color:white;min-width:40px;text-align:right;}
+    .funnel-pct{font-size:11px;color:rgba(255,255,255,0.3);min-width:36px;text-align:right;}
+
+    /* HEATMAP */
+    .heatmap-grid{display:grid;grid-template-columns:36px repeat(24,1fr);gap:3px;margin-top:12px;}
+    .hm-label{font-size:10px;color:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:flex-end;padding-right:6px;}
+    .hm-cell{aspect-ratio:1;border-radius:3px;cursor:pointer;transition:opacity 0.15s;}
+    .hm-cell:hover{opacity:0.7;}
+    .hm-hour{font-size:9px;color:rgba(255,255,255,0.2);text-align:center;grid-column:span 1;}
+
+    /* GEO TABLE */
+    .geo-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:0.5px solid rgba(255,255,255,0.04);}
+    .geo-row:last-child{border-bottom:none;}
+    .geo-flag{font-size:18px;flex-shrink:0;}
+    .geo-country{font-size:13px;font-weight:600;color:white;flex:1;}
+    .geo-bar-bg{width:80px;height:5px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;}
+    .geo-bar-fill{height:100%;border-radius:99px;background:#7F77DD;transition:width 0.8s ease;}
+    .geo-val{font-size:13px;font-weight:600;color:white;min-width:30px;text-align:right;}
+    .geo-pct{font-size:11px;color:rgba(255,255,255,0.3);min-width:36px;text-align:right;}
+
+    /* COHORT */
+    .cohort-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .cohort-table th{padding:7px 10px;text-align:center;font-size:10px;font-weight:600;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.05em;border-bottom:0.5px solid rgba(255,255,255,0.06);}
+    .cohort-table td{padding:7px 10px;text-align:center;border-bottom:0.5px solid rgba(255,255,255,0.03);}
+    .cohort-table tr:last-child td{border-bottom:none;}
+    .cohort-cell{border-radius:6px;padding:4px 8px;font-weight:700;display:inline-block;min-width:40px;}
+
+    /* CANDLESTICK */
+    canvas.candle{display:block;width:100%!important;}
+    .ohlc-bar{display:flex;gap:16px;margin-bottom:10px;font-size:11px;font-family:monospace;}
+    .ohlc-item{display:flex;gap:4px;align-items:center;}
+    .ohlc-lbl{color:rgba(255,255,255,0.3);}
+
+    /* DEVICE + LANG PIE */
+    .legend-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:0.5px solid rgba(255,255,255,0.04);}
+    .legend-row:last-child{border-bottom:none;}
+    .legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+    .legend-label{font-size:13px;color:rgba(255,255,255,0.65);flex:1;}
+    .legend-val{font-size:13px;font-weight:600;color:white;}
+    .legend-pct{font-size:11px;color:rgba(255,255,255,0.3);min-width:36px;text-align:right;}
+
+    #toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-80px);background:#1C1C1E;color:white;padding:12px 20px;border-radius:14px;font-size:13px;font-weight:500;z-index:999;transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap;pointer-events:none;border:0.5px solid rgba(255,255,255,0.1);}
+
+    @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.grid3{grid-template-columns:1fr 1fr}}
+    @media(max-width:1024px){.sidebar{display:none}.main{margin-left:0;padding:20px 16px 60px}.kpi-grid{grid-template-columns:repeat(2,1fr)}.grid2,.grid3,.grid31,.grid13{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon"><i class="ti ti-home-2" style="font-size:18px;color:#0F0F0F;"></i></div>
+    <div style="font-size:14px;font-weight:700;color:white;">House Harmony</div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:2px;">Founder Console</div>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item" onclick="showToast('Overview')"><i class="ti ti-layout-dashboard"></i> Overview</button>
+    <button class="nav-item" onclick="showToast('Houses')"><i class="ti ti-home"></i> Houses</button>
+    <button class="nav-item" onclick="showToast('Users')"><i class="ti ti-users"></i> Users</button>
+    <button class="nav-item" onclick="showToast('Billing')"><i class="ti ti-credit-card"></i> Billing</button>
+    <button class="nav-item" onclick="showToast('Emails')"><i class="ti ti-mail"></i> Emails sent</button>
+    <button class="nav-item active"><i class="ti ti-chart-line"></i> Analytics</button>
+    <button class="nav-item" onclick="showToast('Settings')"><i class="ti ti-settings"></i> Settings</button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="founder-pill">
+      <div class="founder-avatar">HH</div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:white;">You — Founder</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.3);">Super Admin</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="page-title">Analytics</div>
+      <div class="page-sub" id="todayDate"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="font-size:12px;color:rgba(255,255,255,0.3);" id="lastUpdate"></div>
+      <div class="live-badge"><div class="live-dot"></div> Live</div>
+    </div>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <button class="filter-btn" onclick="setRange('7d',this)">7D</button>
+    <button class="filter-btn active" onclick="setRange('30d',this)">30D</button>
+    <button class="filter-btn" onclick="setRange('90d',this)">90D</button>
+    <button class="filter-btn" onclick="setRange('1y',this)">1Y</button>
+    <div class="filter-sep"></div>
+    <button class="filter-btn" onclick="setRange('all',this)">All time</button>
+    <div class="filter-sep"></div>
+    <button class="filter-btn" onclick="showToast('Export CSV — coming soon')" style="display:flex;align-items:center;gap:6px;">
+      <i class="ti ti-download" style="font-size:14px;"></i> Export
+    </button>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-grid">
+    <div class="kpi-card" id="kpi0">
+      <div class="kpi-label">Total houses</div>
+      <div class="kpi-value" id="kv0">47</div>
+      <div class="kpi-delta up"><i class="ti ti-arrow-up" style="font-size:11px;"></i> +8 (20%)</div>
+    </div>
+    <div class="kpi-card" id="kpi1">
+      <div class="kpi-label">Total tenants</div>
+      <div class="kpi-value" id="kv1">284</div>
+      <div class="kpi-delta up"><i class="ti ti-arrow-up" style="font-size:11px;"></i> +41 (17%)</div>
+    </div>
+    <div class="kpi-card" id="kpi2">
+      <div class="kpi-label" style="color:#34C759;">MRR</div>
+      <div class="kpi-value" style="color:#34C759;" id="kv2">€423</div>
+      <div class="kpi-delta up"><i class="ti ti-arrow-up" style="font-size:11px;"></i> +23%</div>
+    </div>
+    <div class="kpi-card" id="kpi3">
+      <div class="kpi-label">Avg tenants/house</div>
+      <div class="kpi-value" id="kv3">6.0</div>
+      <div class="kpi-delta up"><i class="ti ti-arrow-up" style="font-size:11px;"></i> +0.4</div>
+    </div>
+    <div class="kpi-card" id="kpi4">
+      <div class="kpi-label">Trial → Paid conv.</div>
+      <div class="kpi-value" id="kv4">68%</div>
+      <div class="kpi-delta up"><i class="ti ti-arrow-up" style="font-size:11px;"></i> +5pp</div>
+    </div>
+  </div>
+
+  <!-- GROWTH + CANDLESTICK -->
+  <div class="grid31">
+    <!-- GROWTH LINE -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Growth — houses & tenants</div>
+          <div class="chart-sub">Cumulative over time</div>
+        </div>
+        <div style="display:flex;gap:14px;font-size:12px;">
+          <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:2px;background:#34C759;border-radius:2px;"></div><span style="color:rgba(255,255,255,0.4);">Houses</span></div>
+          <div style="display:flex;align-items:center;gap:6px;"><div style="width:10px;height:2px;background:#7F77DD;border-radius:2px;"></div><span style="color:rgba(255,255,255,0.4);">Tenants</span></div>
+        </div>
+      </div>
+      <canvas id="growthChart" height="220"></canvas>
+    </div>
+
+    <!-- CANDLESTICK — DAILY SIGNUPS -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Daily signups</div>
+          <div class="chart-sub">Candlestick · live</div>
+        </div>
+      </div>
+      <div class="ohlc-bar">
+        <div class="ohlc-item"><span class="ohlc-lbl">O</span><span id="so" style="color:white;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-lbl">H</span><span id="sh" style="color:#34C759;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-lbl">L</span><span id="sl" style="color:#FF3B30;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-lbl">C</span><span id="sc" style="color:white;font-weight:700;">—</span></div>
+      </div>
+      <canvas id="candleSignup" height="190" class="candle"></canvas>
+    </div>
+  </div>
+
+  <!-- REVENUE BREAKDOWN + CANDLESTICK MRR -->
+  <div class="grid2">
+    <!-- MRR AREA -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">MRR growth</div>
+          <div class="chart-sub">New MRR vs Churned MRR per month</div>
+        </div>
+      </div>
+      <canvas id="mrrStackedChart" height="220"></canvas>
+    </div>
+
+    <!-- CANDLESTICK — MRR VOLATILITY -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">MRR volatility</div>
+          <div class="chart-sub">Daily fluctuation · trading view</div>
+        </div>
+      </div>
+      <div class="ohlc-bar">
+        <div class="ohlc-item"><span class="ohlc-lbl">O</span><span id="mo">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-lbl">H</span><span id="mh" style="color:#34C759;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-lbl">L</span><span id="ml" style="color:#FF3B30;">—</span></div>
+        <div class="ohlc-item"><span class="ohlc-lbl">C</span><span id="mc" style="font-weight:700;">—</span></div>
+      </div>
+      <canvas id="candleMRR" height="190" class="candle"></canvas>
+    </div>
+  </div>
+
+  <!-- FUNNEL + HEATMAP -->
+  <div class="grid2">
+
+    <!-- CONVERSION FUNNEL -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Conversion funnel</div><div class="chart-sub">From invite to active tenant</div></div>
+      </div>
+      <div id="funnelRows"></div>
+    </div>
+
+    <!-- ACTIVITY HEATMAP -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Activity heatmap</div><div class="chart-sub">Tasks completed by day & hour</div></div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,0.3);">
+          <div style="width:10px;height:10px;border-radius:2px;background:rgba(52,199,89,0.1);"></div> Low
+          <div style="width:10px;height:10px;border-radius:2px;background:#34C759;margin-left:4px;"></div> High
+        </div>
+      </div>
+      <div class="heatmap-grid" id="heatmap"></div>
+    </div>
+
+  </div>
+
+  <!-- GEO + DEVICE + LANGUAGE -->
+  <div class="grid3">
+
+    <!-- GEO -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Top countries</div><div class="chart-sub">Houses by location</div></div>
+      </div>
+      <div id="geoRows"></div>
+    </div>
+
+    <!-- DEVICE -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Device type</div><div class="chart-sub">How tenants access the app</div></div>
+      </div>
+      <canvas id="deviceChart" height="160"></canvas>
+      <div id="deviceLegend" style="margin-top:14px;"></div>
+    </div>
+
+    <!-- LANGUAGE -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div><div class="chart-title">Interface language</div><div class="chart-sub">Chosen by tenants</div></div>
+      </div>
+      <canvas id="langChart" height="160"></canvas>
+      <div id="langLegend" style="margin-top:14px;"></div>
+    </div>
+
+  </div>
+
+  <!-- COHORT RETENTION -->
+  <div class="chart-card" style="margin-bottom:16px;">
+    <div class="chart-header">
+      <div><div class="chart-title">Cohort retention</div><div class="chart-sub">% of houses still active after N months</div></div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+        <div style="width:10px;height:10px;border-radius:2px;background:rgba(52,199,89,0.8);"></div><span style="color:rgba(255,255,255,0.3);">100%</span>
+        <div style="width:10px;height:10px;border-radius:2px;background:rgba(52,199,89,0.2);margin-left:6px;"></div><span style="color:rgba(255,255,255,0.3);">0%</span>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="cohort-table" id="cohortTable"></table>
+    </div>
+  </div>
+
+  <!-- ENGAGEMENT METRICS -->
+  <div class="grid3">
+    <div class="chart-card">
+      <div class="chart-header"><div><div class="chart-title">Tasks per house/week</div><div class="chart-sub">Engagement depth</div></div></div>
+      <canvas id="tasksPerHouseChart" height="180"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div><div class="chart-title">Complaint rate</div><div class="chart-sub">Complaints per 100 tasks</div></div></div>
+      <canvas id="complaintRateChart" height="180"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div><div class="chart-title">Email open rate</div><div class="chart-sub">Complaint alert emails</div></div></div>
+      <canvas id="emailOpenChart" height="180"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── INIT ──
+document.getElementById('todayDate').textContent =
+  new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+const gc='rgba(255,255,255,0.05)', tc='rgba(255,255,255,0.25)';
+const baseOpts={responsive:true,animation:{duration:500},plugins:{legend:{display:false}},
+  scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11}}}}};
+
+// ── FILTER ──
+function setRange(r,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  showToast('Range: '+r+' — refreshing data...');
+  setTimeout(()=>masterUpdate(),300);
+}
+
+// ── GROWTH CHART ──
+const months=['Jan','Feb','Mar','Apr','May','Jun'];
+const housesData=[12,18,27,34,41,47];
+const tenantsData=[60,98,148,192,241,284];
+const growthChart=new Chart(document.getElementById('growthChart'),{
+  type:'line',
+  data:{labels:months,datasets:[
+    {label:'Houses',data:[...housesData],borderColor:'#34C759',backgroundColor:'rgba(52,199,89,0.06)',borderWidth:2,pointRadius:4,pointBackgroundColor:'#34C759',tension:0.4,fill:true},
+    {label:'Tenants',data:[...tenantsData],borderColor:'#7F77DD',backgroundColor:'rgba(127,119,221,0.06)',borderWidth:2,pointRadius:4,pointBackgroundColor:'#7F77DD',tension:0.4,fill:true,yAxisID:'y2'},
+  ]},
+  options:{responsive:true,animation:{duration:500},plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},
+      y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+' H'},position:'left'},
+      y2:{grid:{display:false},ticks:{color:'rgba(127,119,221,0.5)',font:{size:11},callback:v=>v+' T'},position:'right'},
+    }
+  }
+});
+
+// ── MRR STACKED ──
+const mrrNewData=[10,20,18,25,22,28];
+const mrrChurnData=[-2,-3,-4,-3,-5,-4];
+const mrrStackedChart=new Chart(document.getElementById('mrrStackedChart'),{
+  type:'bar',
+  data:{labels:months,datasets:[
+    {label:'New MRR',data:[...mrrNewData],backgroundColor:'rgba(52,199,89,0.7)',borderRadius:4,borderSkipped:false},
+    {label:'Churned MRR',data:[...mrrChurnData],backgroundColor:'rgba(255,59,48,0.5)',borderRadius:4,borderSkipped:false},
+  ]},
+  options:{responsive:true,animation:{duration:500},plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:gc},ticks:{color:tc,font:{size:11}},stacked:true},
+      y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>'€'+v},stacked:true},
+    }
+  }
+});
+
+// ── CANDLESTICK ENGINE ──
+function genCandles(n,start,vol,trend){
+  const c=[];let p=start;
+  for(let i=0;i<n;i++){
+    const o=p,ch=(Math.random()-.48+trend*.02)*vol,cl=Math.max(.5,o+ch);
+    const wU=Math.random()*vol*.6,wD=Math.random()*vol*.6;
+    c.push({open:o,high:Math.max(o,cl)+wU,low:Math.max(0,Math.min(o,cl)-wD),close:cl});
+    p=cl;
+  }
+  return c;
+}
+function drawCandles(ctx,candles,W,H,cUp,cDn){
+  ctx.clearRect(0,0,W,H);
+  const pad={l:42,r:10,t:10,b:22};
+  const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
+  const maxV=Math.max(...candles.map(c=>c.high)),minV=Math.min(...candles.map(c=>c.low)),rng=maxV-minV||1;
+  const toY=v=>pad.t+cH-((v-minV)/rng)*cH;
+  ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=0.5;
+  for(let i=0;i<=4;i++){const y=pad.t+(cH/4)*i;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();const v=maxV-(rng/4)*i;ctx.fillStyle='rgba(255,255,255,0.2)';ctx.font='9px monospace';ctx.textAlign='right';ctx.fillText(Math.round(v*10)/10,pad.l-4,y+3);}
+  const gap=cW/candles.length,bW=Math.max(2,gap*.65);
+  candles.forEach((c,i)=>{
+    const x=pad.l+gap*i+gap/2,isUp=c.close>=c.open,col=isUp?cUp:cDn;
+    const oY=toY(c.open),clY=toY(c.close),hY=toY(c.high),lY=toY(c.low);
+    const bT=Math.min(oY,clY),bB=Math.max(oY,clY),bH=Math.max(1,bB-bT);
+    ctx.strokeStyle=col;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x,hY);ctx.lineTo(x,bT);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,bB);ctx.lineTo(x,lY);ctx.stroke();
+    ctx.fillStyle=isUp?col:'transparent';ctx.strokeStyle=col;
+    ctx.beginPath();ctx.rect(x-bW/2,bT,bW,bH);
+    if(isUp)ctx.fill();ctx.stroke();
+  });
+  ctx.fillStyle='rgba(255,255,255,0.18)';ctx.font='9px monospace';ctx.textAlign='center';
+  const step=Math.ceil(candles.length/6);
+  candles.forEach((_,i)=>{if(i%step===0){const x=pad.l+gap*i+gap/2;ctx.fillText('D'+(i+1),x,H-5);}});
+}
+
+const cvS=document.getElementById('candleSignup');
+const cvM=document.getElementById('candleMRR');
+let candlesS=genCandles(30,5,2.5,1),candlesM=genCandles(30,400,18,0.8);
+
+function resizeCv(){
+  [cvS,cvM].forEach(cv=>{
+    const dpr=window.devicePixelRatio||1;
+    cv.width=cv.offsetWidth*dpr;cv.height=cv.offsetHeight*dpr;
+    cv.getContext('2d').scale(dpr,dpr);
+  });
+}
+function redrawCv(){
+  const W1=cvS.offsetWidth,H1=cvS.offsetHeight;
+  const W2=cvM.offsetWidth,H2=cvM.offsetHeight;
+  drawCandles(cvS.getContext('2d'),candlesS,W1,H1,'#34C759','#FF3B30');
+  drawCandles(cvM.getContext('2d'),candlesM,W2,H2,'#34C759','#FF3B30');
+  const ls=candlesS[candlesS.length-1],lm=candlesM[candlesM.length-1];
+  document.getElementById('so').textContent=Math.round(ls.open*10)/10;
+  document.getElementById('sh').textContent=Math.round(ls.high*10)/10;
+  document.getElementById('sl').textContent=Math.round(ls.low*10)/10;
+  document.getElementById('sc').textContent=Math.round(ls.close*10)/10;
+  document.getElementById('mo').textContent='€'+Math.round(lm.open);
+  document.getElementById('mh').textContent='€'+Math.round(lm.high);
+  document.getElementById('ml').textContent='€'+Math.round(lm.low);
+  document.getElementById('mc').textContent='€'+Math.round(lm.close);
+}
+function evolve(c,vol,trend){
+  const last=c[c.length-1],o=last.close,ch=(Math.random()-.48+trend*.02)*vol,cl=Math.max(.5,o+ch);
+  const wU=Math.random()*vol*.5,wD=Math.random()*vol*.5;
+  c.push({open:o,high:Math.max(o,cl)+wU,low:Math.max(0,Math.min(o,cl)-wD),close:cl});
+  if(c.length>40)c.shift();
+}
+
+// ── FUNNEL ──
+const FUNNEL=[
+  {label:'Invites sent',val:531,color:'#7F77DD'},
+  {label:'Link opened',val:448,color:'#534AB7'},
+  {label:'GDPR accepted',val:390,color:'#378ADD'},
+  {label:'Account created',val:340,color:'#34C759'},
+  {label:'First task done',val:284,color:'#1D9E75'},
+];
+document.getElementById('funnelRows').innerHTML=FUNNEL.map((f,i)=>`
+  <div class="funnel-row">
+    <div class="funnel-label" style="display:flex;align-items:center;gap:8px;">
+      <div style="width:6px;height:6px;border-radius:50%;background:${f.color};flex-shrink:0;"></div>
+      ${f.label}
+    </div>
+    <div class="funnel-bar-bg"><div class="funnel-bar-fill" style="width:${Math.round(f.val/531*100)}%;background:${f.color};"></div></div>
+    <div class="funnel-val">${f.val}</div>
+    <div class="funnel-pct">${Math.round(f.val/531*100)}%</div>
+  </div>`).join('');
+
+// ── HEATMAP ──
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let hm=document.getElementById('heatmap');
+// Hour labels row
+hm.innerHTML='<div class="hm-label"></div>'+Array.from({length:24},(_,i)=>`<div class="hm-hour">${i}h</div>`).join('');
+DAYS.forEach(d=>{
+  hm.innerHTML+=`<div class="hm-label">${d}</div>`;
+  for(let h=0;h<24;h++){
+    const v=Math.random();
+    const alpha=v*0.9+0.05;
+    const color=`rgba(52,199,89,${alpha.toFixed(2)})`;
+    hm.innerHTML+=`<div class="hm-cell" style="background:${color};" title="${d} ${h}:00 — ${Math.round(v*20)} tasks"></div>`;
+  }
+});
+
+// ── GEO ──
+const GEO=[
+  {flag:'🇳🇱',country:'Netherlands',val:31,pct:66},
+  {flag:'🇩🇪',country:'Germany',val:8,pct:17},
+  {flag:'🇵🇱',country:'Poland',val:4,pct:9},
+  {flag:'🇷🇴',country:'Romania',val:2,pct:4},
+  {flag:'🇧🇪',country:'Belgium',val:2,pct:4},
+];
+document.getElementById('geoRows').innerHTML=GEO.map(g=>`
+  <div class="geo-row">
+    <div class="geo-flag">${g.flag}</div>
+    <div class="geo-country">${g.country}</div>
+    <div class="geo-bar-bg"><div class="geo-bar-fill" style="width:${g.pct}%;"></div></div>
+    <div class="geo-val">${g.val}</div>
+    <div class="geo-pct">${g.pct}%</div>
+  </div>`).join('');
+
+// ── DEVICE PIE ──
+const deviceColors=['#7F77DD','#34C759','#FF9500'];
+const deviceData=[58,35,7];
+const deviceLabels=['Mobile','Desktop','Tablet'];
+new Chart(document.getElementById('deviceChart'),{
+  type:'doughnut',
+  data:{labels:deviceLabels,datasets:[{data:deviceData,backgroundColor:deviceColors,borderWidth:0,spacing:3}]},
+  options:{responsive:true,animation:{duration:600},cutout:'68%',plugins:{legend:{display:false}}}
+});
+document.getElementById('deviceLegend').innerHTML=deviceLabels.map((l,i)=>`
+  <div class="legend-row">
+    <div class="legend-dot" style="background:${deviceColors[i]};"></div>
+    <div class="legend-label">${l}</div>
+    <div class="legend-pct">${deviceData[i]}%</div>
+  </div>`).join('');
+
+// ── LANG PIE ──
+const langColors=['#185FA5','#0F6E56','#854F0B','#993C1D'];
+const langData=[42,31,18,9];
+const langLabels=['English','Dutch','German','French'];
+new Chart(document.getElementById('langChart'),{
+  type:'doughnut',
+  data:{labels:langLabels,datasets:[{data:langData,backgroundColor:langColors,borderWidth:0,spacing:3}]},
+  options:{responsive:true,animation:{duration:600},cutout:'68%',plugins:{legend:{display:false}}}
+});
+document.getElementById('langLegend').innerHTML=langLabels.map((l,i)=>`
+  <div class="legend-row">
+    <div class="legend-dot" style="background:${langColors[i]};"></div>
+    <div class="legend-label">${l}</div>
+    <div class="legend-pct">${langData[i]}%</div>
+  </div>`).join('');
+
+// ── COHORT ──
+const cohortMonths=['Jan','Feb','Mar','Apr','May','Jun'];
+const cohortData=[
+  [100,88,76,68,62,58],
+  [100,91,80,72,65,null],
+  [100,89,77,70,null,null],
+  [100,93,82,null,null,null],
+  [100,90,null,null,null,null],
+  [100,null,null,null,null,null],
+];
+function cohortColor(v){
+  if(v===null)return'rgba(255,255,255,0.03)';
+  if(v>=90)return'rgba(52,199,89,0.8)';
+  if(v>=75)return'rgba(52,199,89,0.5)';
+  if(v>=60)return'rgba(52,199,89,0.3)';
+  return'rgba(52,199,89,0.12)';
+}
+const ct=document.getElementById('cohortTable');
+ct.innerHTML='<thead><tr><th>Cohort</th>'+cohortMonths.map(m=>`<th>M+${cohortMonths.indexOf(m)}</th>`).join('')+'</tr></thead>';
+ct.innerHTML+='<tbody>'+cohortData.map((row,ri)=>`<tr><td style="color:rgba(255,255,255,0.5);font-size:12px;">${cohortMonths[ri]}</td>${row.map(v=>`<td><span class="cohort-cell" style="background:${cohortColor(v)};color:${v!==null?'white':'transparent'};">${v!==null?v+'%':'—'}</span></td>`).join('')}</tr>`).join('')+'</tbody>';
+
+// ── ENGAGEMENT CHARTS ──
+const engLabels=['Jan','Feb','Mar','Apr','May','Jun'];
+new Chart(document.getElementById('tasksPerHouseChart'),{
+  type:'line',
+  data:{labels:engLabels,datasets:[{data:[18,22,19,25,28,31],borderColor:'#34C759',backgroundColor:'rgba(52,199,89,0.08)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#34C759',tension:0.4,fill:true}]},
+  options:{...baseOpts,scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11}}}}}
+});
+new Chart(document.getElementById('complaintRateChart'),{
+  type:'bar',
+  data:{labels:engLabels,datasets:[{data:[14,12,10,8,11,7],backgroundColor:'rgba(255,149,0,0.5)',borderRadius:4,borderSkipped:false}]},
+  options:{...baseOpts,scales:{x:{grid:{display:false},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'%'}}}}
+});
+new Chart(document.getElementById('emailOpenChart'),{
+  type:'line',
+  data:{labels:engLabels,datasets:[{data:[72,68,75,71,78,82],borderColor:'#185FA5',backgroundColor:'rgba(24,95,165,0.08)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#185FA5',tension:0.4,fill:true}]},
+  options:{...baseOpts,scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{grid:{color:gc},ticks:{color:tc,font:{size:11},callback:v=>v+'%'}}}}
+});
+
+// ── KPI CARDS ──
+let kpiVals=[47,284,423,6.0,68];
+function flashKPI(){
+  const i=Math.floor(Math.random()*5);
+  document.getElementById('kpi'+i).classList.add('flash');
+  setTimeout(()=>document.getElementById('kpi'+i).classList.remove('flash'),600);
+}
+
+// ── MASTER UPDATE ──
+function masterUpdate(){
+  const now=new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('lastUpdate').textContent='Updated '+now;
+
+  // Candles
+  evolve(candlesS,2.5,1);
+  evolve(candlesM,18,0.8);
+  redrawCv();
+
+  // Growth chart wiggle
+  growthChart.data.datasets[0].data=housesData.map((v,i)=>i<housesData.length-1?v+Math.round((Math.random()-.5)*2):v);
+  growthChart.data.datasets[1].data=tenantsData.map((v,i)=>i<tenantsData.length-1?v+Math.round((Math.random()-.5)*8):v);
+  growthChart.update('none');
+
+  // MRR stacked wiggle
+  mrrStackedChart.data.datasets[0].data=mrrNewData.map(v=>v+Math.round((Math.random()-.5)*4));
+  mrrStackedChart.data.datasets[1].data=mrrChurnData.map(v=>v+Math.round((Math.random()-.4)*2));
+  mrrStackedChart.update('none');
+
+  // KPI subtle changes
+  if(Math.random()>.7){ kpiVals[1]+=Math.random()>.5?1:0; document.getElementById('kv1').textContent=kpiVals[1]; }
+  if(Math.random()>.8){ kpiVals[0]+=Math.random()>.8?1:0; document.getElementById('kv0').textContent=kpiVals[0]; document.getElementById('kv2').textContent='€'+Math.round(kpiVals[0]*9.99); }
+  if(Math.random()>.6){ kpiVals[4]=Math.round((65+Math.random()*8)*10)/10; document.getElementById('kv4').textContent=kpiVals[4]+'%'; }
+
+  flashKPI();
+}
+
+// ── START ──
+window.addEventListener('load',()=>{
+  setTimeout(()=>{ resizeCv(); redrawCv(); setInterval(masterUpdate,4000); masterUpdate(); },150);
+});
+window.addEventListener('resize',()=>{ resizeCv(); redrawCv(); });
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.transform='translateX(-50%) translateY(0)';setTimeout(()=>t.style.transform='translateX(-50%) translateY(-80px)',2500);}
+</script>
+</body>
+</html>

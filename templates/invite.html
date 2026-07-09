@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>House Harmony — You're invited!</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #F2F2F7; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      background: white; border-radius: 28px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      width: 100%; max-width: 400px;
+      overflow: hidden;
+    }
+    .card-hero {
+      background: #1C1C1E; padding: 32px 28px 28px;
+      text-align: center;
+    }
+    .hero-icon {
+      width: 64px; height: 64px; border-radius: 20px;
+      background: rgba(255,255,255,0.1);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .card-body { padding: 28px; }
+    .input-group { margin-bottom: 14px; }
+    .input-label {
+      font-size: 11px; font-weight: 700; color: #8E8E93;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      display: block; margin-bottom: 7px;
+    }
+    .input-field {
+      width: 100%; border: 1.5px solid #E5E5EA;
+      border-radius: 14px; padding: 13px 16px;
+      font-size: 15px; font-family: inherit;
+      outline: none; background: #FAFAFA; color: #1C1C1E;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .input-field:focus { border-color: #1C1C1E; background: white; }
+    .input-field::placeholder { color: #C7C7CC; }
+    .input-wrap { position: relative; }
+    .input-wrap .input-field { padding-right: 44px; }
+    .toggle-pw {
+      position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      color: #8E8E93; font-size: 18px; padding: 0;
+    }
+    .btn-primary {
+      width: 100%; padding: 15px;
+      background: #1C1C1E; color: white;
+      border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 600; font-family: inherit;
+      cursor: pointer; margin-top: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { background: #E5E5EA; color: #8E8E93; cursor: not-allowed; }
+    .gdpr-box {
+      border: 1.5px solid #E5E5EA; border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 14px;
+      background: #FAFAFA; cursor: pointer;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .gdpr-box.checked { border-color: #1C1C1E; background: #F9F9F9; }
+    .gdpr-row { display: flex; align-items: flex-start; gap: 12px; }
+    .gdpr-checkbox {
+      width: 22px; height: 22px; border-radius: 7px;
+      border: 2px solid #E5E5EA; background: white;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+      transition: all 0.18s;
+    }
+    .gdpr-box.checked .gdpr-checkbox { border-color: #1C1C1E; background: #1C1C1E; }
+    .gdpr-text { font-size: 13px; color: #636366; line-height: 1.5; }
+    .gdpr-text a { color: #1C1C1E; text-decoration: underline; }
+    .error-box {
+      background: #FFEBEE; border: 1px solid #FFCDD2;
+      border-radius: 12px; padding: 12px 14px;
+      font-size: 13px; color: #B71C1C;
+      margin-bottom: 18px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .info-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,0.12); border-radius: 99px;
+      padding: 5px 12px; font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.7);
+      margin-top: 12px;
+    }
+    .expired-card {
+      padding: 40px 28px; text-align: center;
+    }
+    .strength-bar { height: 4px; border-radius: 99px; background: #F2F2F7; margin-top: 8px; overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 99px; width: 0%; transition: width 0.3s, background 0.3s; }
+  </style>
+</head>
+<body>
+
+{% if error %}
+<!-- ERROR / EXPIRED STATE -->
+<div class="card">
+  <div class="card-hero">
+    <div class="hero-icon">
+      <i class="ti ti-home-2" style="font-size:30px;color:white;"></i>
+    </div>
+    <div style="font-size:20px;font-weight:700;color:white;">House Harmony</div>
+  </div>
+  <div class="expired-card">
+    <div style="width:56px;height:56px;border-radius:18px;background:#FFEBEE;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+      <i class="ti ti-link-off" style="font-size:26px;color:#FF3B30;"></i>
+    </div>
+    <div style="font-size:18px;font-weight:700;color:#1C1C1E;margin-bottom:8px;">{{ t.invite_link_invalid }}</div>
+    <div style="font-size:14px;color:#636366;line-height:1.5;">{{ error }}</div>
+    <div style="margin-top:20px;font-size:13px;color:#8E8E93;">{{ t.invite_link_ask_admin }}</div>
+  </div>
+</div>
+
+{% else %}
+<!-- VALID INVITE -->
+<div class="card">
+  <!-- HERO -->
+  <div class="card-hero">
+    <div class="hero-icon">
+      <i class="ti ti-home-2" style="font-size:30px;color:white;"></i>
+    </div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.82);font-weight:500;margin-bottom:6px;">{{ t.invite_invited_to }}</div>
+    <div style="font-size:22px;font-weight:700;color:white;letter-spacing:-0.5px;">House Harmony</div>
+    <div style="font-size:15px;color:rgba(255,255,255,0.9);margin-top:4px;">
+      Hi <strong style="color:white;">{{ invite.name }}</strong> — welcome!
+    </div>
+    <div class="info-pill">
+      <i class="ti ti-clock" style="font-size:12px;"></i>
+      {{ t.invite_expires }}
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="card-body">
+
+    {% if error %}
+    <div class="error-box">
+      <i class="ti ti-alert-circle" style="font-size:16px;flex-shrink:0;"></i>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- What is this? -->
+    <div style="background:#F2F2F7;border-radius:14px;padding:14px 16px;margin-bottom:20px;">
+      <div style="font-size:12px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">{{ t.invite_what_title }}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#636366;">
+          <i class="ti ti-calendar-check" style="font-size:16px;color:#1C1C1E;flex-shrink:0;"></i>
+          {{ t.invite_feat_schedule }}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#636366;">
+          <i class="ti ti-trophy" style="font-size:16px;color:#1C1C1E;flex-shrink:0;"></i>
+          {{ t.invite_feat_xp }}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:#636366;">
+          <i class="ti ti-shield-lock" style="font-size:16px;color:#1C1C1E;flex-shrink:0;"></i>
+          {{ t.invite_feat_complaints }}
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" action="/invite/accept" id="acceptForm">
+      <input type="hidden" name="token" value="{{ invite.token }}" />
+
+      <div class="input-group">
+        <label class="input-label">{{ t.invite_phone_lbl }}</label>
+        <input class="input-field" type="tel" name="phone"
+          placeholder="+31 6 12345678" autocomplete="tel" />
+        <div style="font-size:11px;color:#8E8E93;margin-top:5px;">
+          {{ t.invite_phone_hint }}
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">{{ t.invite_password_lbl }}</label>
+        <div class="input-wrap">
+          <input class="input-field" type="password" name="password" id="invPw"
+            placeholder="••••••••" required autocomplete="new-password"
+            oninput="checkStrength(this.value)" />
+          <button type="button" class="toggle-pw" onclick="togglePw()">
+            <i class="ti ti-eye" id="pwIcon"></i>
+          </button>
+        </div>
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <div style="font-size:11px;color:#8E8E93;margin-top:4px;" id="strengthLabel"></div>
+      </div>
+
+      <!-- GDPR CONSENT -->
+      <div class="gdpr-box" id="gdprBox" onclick="toggleGdpr()">
+        <div class="gdpr-row">
+          <div class="gdpr-checkbox" id="gdprCheck">
+            <i class="ti ti-check" style="font-size:13px;color:white;display:none;" id="gdprIcon"></i>
+          </div>
+          <div class="gdpr-text">
+            {{ t.invite_gdpr_text }}
+            <a href="/privacy" target="_blank" onclick="event.stopPropagation()">{{ t.nav_privacy }}</a>
+            and
+            <a href="/terms" target="_blank" onclick="event.stopPropagation()">{{ t.nav_terms }}</a>.
+            {{ t.invite_gdpr_data }}
+          </div>
+        </div>
+      </div>
+      <input type="hidden" name="gdpr_consent" id="gdprInput" value="no" />
+
+      <button type="submit" class="btn-primary" id="submitBtn" disabled>
+        <i class="ti ti-home-check" style="font-size:17px;"></i>
+        {{ t.invite_join_btn }}
+      </button>
+    </form>
+
+    <div style="font-size:12px;color:#8E8E93;text-align:center;margin-top:16px;line-height:1.5;">
+      {{ t.invite_data_note }}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+let gdprChecked = false;
+
+function toggleGdpr() {
+  gdprChecked = !gdprChecked;
+  const box   = document.getElementById('gdprBox');
+  const icon  = document.getElementById('gdprIcon');
+  const input = document.getElementById('gdprInput');
+  const btn   = document.getElementById('submitBtn');
+  box.classList.toggle('checked', gdprChecked);
+  icon.style.display  = gdprChecked ? 'block' : 'none';
+  input.value         = gdprChecked ? 'yes' : 'no';
+  btn.disabled        = !gdprChecked;
+}
+
+function togglePw() {
+  const input = document.getElementById('invPw');
+  const icon  = document.getElementById('pwIcon');
+  const isText = input.type === 'text';
+  input.type  = isText ? 'password' : 'text';
+  icon.className = isText ? 'ti ti-eye' : 'ti ti-eye-off';
+}
+
+function checkStrength(pw) {
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  let score = 0;
+  if (pw.length >= 8)        score++;
+  if (/[A-Z]/.test(pw))     score++;
+  if (/[0-9]/.test(pw))     score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const cfg = [
+    { w:'0%',   bg:'#F2F2F7', t:'' },
+    { w:'25%',  bg:'#FF3B30', t:'{{ t.pw_weak }}' },
+    { w:'50%',  bg:'#FF9500', t:'{{ t.pw_fair }}' },
+    { w:'75%',  bg:'#34C759', t:'{{ t.pw_good }}' },
+    { w:'100%', bg:'#34C759', t:'{{ t.pw_strong }}' },
+  ];
+  fill.style.width      = cfg[score].w;
+  fill.style.background = cfg[score].bg;
+  label.textContent     = cfg[score].t;
+  label.style.color     = cfg[score].bg;
+}
+</script>
+</body>
+</html>
