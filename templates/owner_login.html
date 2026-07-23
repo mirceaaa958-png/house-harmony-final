@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>House Harmony — Owner</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #0A0A0C; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .card {
+      background: #161619; border: 1px solid #26262B; border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      padding: 36px 28px; width: 100%; max-width: 400px;
+    }
+    .brand-tag {
+      font-size: 9px; font-weight: 700; color: #F6821F; background: rgba(246,130,31,0.14);
+      border-radius: 5px; padding: 3px 7px; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .logo-chip { background:#fff; border-radius:10px; padding:4px; display:flex; align-items:center; justify-content:center; }
+    .input-group { margin-bottom: 14px; }
+    .input-label {
+      font-size: 11px; font-weight: 700; color: #95959D; text-transform: uppercase;
+      letter-spacing: 0.06em; display: block; margin-bottom: 7px;
+    }
+    .input-field {
+      width: 100%; border: 1.5px solid #333338; border-radius: 10px; padding: 12px 14px;
+      font-size: 15px; font-family: inherit; outline: none; background: #1C1C20; color: #F4F4F5;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .input-field:focus { border-color: #F6821F; }
+    .input-wrap { position: relative; }
+    .input-wrap .input-field { padding-right: 44px; }
+    .toggle-pw { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: #95959D; font-size: 18px; padding: 0; }
+    .btn-primary {
+      width: 100%; padding: 14px; background: #F6821F; color: white; border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover { background: #FF9A44; }
+    .error-box {
+      background: rgba(242,85,78,0.12); border: 1px solid rgba(242,85,78,0.35); border-radius: 10px; padding: 12px 14px;
+      font-size: 13px; color: #F2554E; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+    }
+    .back-link { display:block; text-align:center; font-size:13px; color:#95959D; margin-top:18px; text-decoration:none; }
+    .back-link:hover { color:#F4F4F5; }
+    .divider { height:1px; background:#26262B; margin:18px 0; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:28px;">
+    <span class="logo-chip">
+      <svg width="34" height="34" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="8" width="34" height="34" rx="10" fill="#1D1D1F"/>
+        <rect x="16" y="16" width="34" height="34" rx="10" fill="#1D1D1F" opacity="0.22"/>
+        <circle cx="43" cy="9" r="6" fill="#F6821F"/>
+      </svg>
+    </span>
+    <div style="text-align:left;">
+      <div style="font-size:19px;font-weight:700;color:#F4F4F5;letter-spacing:-0.3px;line-height:1.1;">House Harmony</div>
+      <span class="brand-tag">Owner</span>
+    </div>
+  </div>
+
+  {% if error %}
+  <div class="error-box"><i class="ti ti-alert-circle" style="font-size:16px;flex-shrink:0;"></i>{{ error }}</div>
+  {% endif %}
+
+  <form method="POST" action="/owner/login">
+    <div class="input-group">
+      <label class="input-label">Email</label>
+      <input class="input-field" type="email" name="email" placeholder="you@example.com" required autocomplete="email" />
+    </div>
+    <div class="input-group">
+      <label class="input-label">Password</label>
+      <div class="input-wrap">
+        <input class="input-field" type="password" name="password" id="loginPw" placeholder="••••••••" required autocomplete="current-password" />
+        <button type="button" class="toggle-pw" onclick="togglePw()"><i class="ti ti-eye" id="pwIcon"></i></button>
+      </div>
+    </div>
+    <button type="submit" class="btn-primary">
+      <i class="ti ti-login" style="font-size:17px;"></i>
+      Sign In
+    </button>
+  </form>
+
+  <a href="/owner/forgot-password" class="back-link" style="margin-top:14px;"><i class="ti ti-lock-question"></i> Forgot your password?</a>
+
+  <div class="divider"></div>
+
+  <a href="/owner/register" class="back-link"><i class="ti ti-home-plus"></i> Don't have a house yet? Create an account</a>
+  <a href="/login" class="back-link"><i class="ti ti-arrow-left"></i> Are you a tenant? Sign in here</a>
+</div>
+
+<script>
+function togglePw() {
+  const input = document.getElementById('loginPw');
+  const icon  = document.getElementById('pwIcon');
+  const isText = input.type === 'text';
+  input.type = isText ? 'password' : 'text';
+  icon.className = isText ? 'ti ti-eye' : 'ti ti-eye-off';
+}
+</script>
+</body>
+</html>

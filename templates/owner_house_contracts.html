@@ -1,0 +1,183 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Contracts{% endblock %}
+
+{% block extra_css %}
+<style>
+  .doc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+  @media(max-width:1100px){ .doc-grid{grid-template-columns:repeat(3,1fr);} }
+  @media(max-width:820px){ .doc-grid{grid-template-columns:repeat(2,1fr);} }
+  @media(max-width:520px){ .doc-grid{grid-template-columns:1fr;} }
+
+  .doc-card{position:relative;background:var(--card);border:1px solid var(--border);
+    border-radius:4px 16px 16px 16px;box-shadow:var(--shadow);padding:0;
+    transition:border-color 0.15s,box-shadow 0.15s;overflow:hidden;display:flex;flex-direction:column;}
+  .doc-card:hover{border-color:var(--accent);box-shadow:0 6px 22px rgba(246,130,31,0.18);}
+
+  .doc-thumb{position:relative;background:var(--card-2);padding:26px 0 18px;display:flex;
+    align-items:center;justify-content:center;border-bottom:1px solid var(--border);}
+  .doc-thumb::before{content:'';position:absolute;top:0;right:0;width:0;height:0;border-style:solid;
+    border-width:0 18px 18px 0;border-color:transparent var(--bg) transparent transparent;}
+  .doc-thumb i{font-size:46px;color:var(--accent);}
+  .doc-thumb .doc-file-badge{position:absolute;bottom:10px;right:12px;font-size:9px;font-weight:800;
+    color:var(--text-2);background:var(--card);border:1px solid var(--border-2);border-radius:4px;padding:2px 6px;
+    text-transform:uppercase;letter-spacing:0.04em;}
+
+  .doc-body{padding:16px 18px 18px;flex:1;display:flex;flex-direction:column;}
+  .doc-tenant{font-size:14.5px;font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .doc-detail{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-2);margin-top:5px;}
+  .doc-detail i{font-size:13px;color:var(--text-3);width:14px;flex-shrink:0;}
+  .doc-notes{font-size:11px;color:var(--text-2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);
+    line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+  .doc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:12px;}
+
+  .doc-add{border:1.5px dashed var(--border-2);border-radius:4px 16px 16px 16px;background:none;
+    color:var(--text-2);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;min-height:220px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;}
+  .doc-add:hover{border-color:var(--accent);color:var(--accent);}
+  .doc-add i{font-size:34px;}
+
+  .file-drop{border:1.5px dashed var(--border-2);border-radius:10px;padding:18px;text-align:center;
+    cursor:pointer;transition:border-color 0.15s;}
+  .file-drop:hover{border-color:var(--accent);}
+  .file-drop i{font-size:22px;color:var(--text-3);}
+  .file-drop .fd-name{font-size:12.5px;color:var(--text);margin-top:6px;font-weight:600;}
+  .file-drop .fd-hint{font-size:11.5px;color:var(--text-2);margin-top:4px;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hh-head" style="margin-bottom:8px;">
+  {{ hm.house_subheader(house, house.id, 'contracts', 'Contracts') }}
+</div>
+{% if not tenants %}
+<div class="muted" style="margin-bottom:16px;">You need at least one tenant in the house to add a contract.</div>
+{% endif %}
+
+<div class="doc-grid">
+  {% for c in contracts %}
+  <div class="doc-card" id="c-{{ c.id }}">
+    <a href="{{ ('/static/' ~ c.file_path) if c.file_path else '#' }}" target="_blank" class="doc-thumb" style="{{ 'cursor:default;' if not c.file_path }}" onclick="{{ 'return false;' if not c.file_path }}">
+      <i class="ti ti-file-text"></i>
+      <span class="doc-file-badge">{{ 'FILE' if c.file_path else 'NO FILE' }}</span>
+    </a>
+    <div class="doc-body">
+      <div class="doc-tenant">{{ c.tenant_name }}</div>
+      {% if c.status == 'active' %}<span class="badge b-green">Active</span>
+      {% elif c.status == 'expiring' %}<span class="badge b-orange"><i class="ti ti-alert-triangle"></i> Expiring soon</span>
+      {% else %}<span class="badge b-red">Expired</span>{% endif %}
+      <div class="doc-detail"><i class="ti ti-calendar"></i> {{ c.start_date }} → {{ c.end_date or 'no end date' }}</div>
+      <div class="doc-detail"><i class="ti ti-cash"></i> €{{ "%.0f"|format(c.rent_amount) }}/month</div>
+      {% if c.notes %}<div class="doc-notes">{{ c.notes }}</div>{% endif %}
+      <div class="doc-foot">
+        <button class="btn btn-ghost btn-sm" onclick="openEdit({{ c.id }}, {{ c.start_date|tojson }}, {{ (c.end_date or '')|tojson }}, {{ c.rent_amount }}, {{ (c.notes or '')|tojson }})"><i class="ti ti-pencil"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteContract({{ c.id }})"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <button class="doc-add" onclick="openAdd()" {{ 'disabled' if not tenants }}>
+    <i class="ti ti-file-plus"></i>
+    <span>Add contract</span>
+  </button>
+</div>
+
+<div class="hh-modal-backdrop" id="contractModal" onclick="if(event.target===this)closeModal('contractModal')">
+  <div class="hh-modal">
+    <div class="hh-modal-head"><div class="hh-modal-title" id="contractModalTitle">New contract</div></div>
+    <div class="hh-modal-body">
+      <div class="field" id="tenantField">
+        <label>Tenant</label>
+        <select class="inp" id="cTenant" style="width:100%;">
+          {% for t in tenants %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field"><label>Start date</label><input class="inp" id="cStart" type="date" style="width:100%;"></div>
+      <div class="field"><label>End date (optional)</label><input class="inp" id="cEnd" type="date" style="width:100%;"></div>
+      <div class="field"><label>Rent €/month</label><input class="inp" id="cAmount" type="number" min="0" step="1" style="width:100%;"></div>
+      <div class="field"><label>Notes (optional)</label><input class="inp" id="cNotes" style="width:100%;"></div>
+      <div class="field">
+        <label>Contract file (optional — PDF or image)</label>
+        <div class="file-drop" onclick="document.getElementById('cFile').click()">
+          <i class="ti ti-upload"></i>
+          <div class="fd-name" id="cFileName">Click to upload</div>
+          <div class="fd-hint">PDF, PNG, JPG — data extraction is not automatic yet, fill the fields above manually</div>
+        </div>
+        <input type="file" id="cFile" accept=".pdf,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="onFilePicked()">
+      </div>
+      <div class="hh-modal-err" id="cErr"></div>
+    </div>
+    <div class="hh-modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('contractModal')">Cancel</button>
+      <button class="btn btn-primary" id="cSubmitBtn" onclick="submitContract()">Save</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const HID = {{ house.id }};
+  let editingId = null;
+
+  function openAdd(){
+    editingId = null;
+    document.getElementById('contractModalTitle').textContent = 'New contract';
+    document.getElementById('tenantField').style.display = '';
+    document.getElementById('cStart').value = '';
+    document.getElementById('cEnd').value = '';
+    document.getElementById('cAmount').value = '';
+    document.getElementById('cNotes').value = '';
+    document.getElementById('cFile').value = '';
+    document.getElementById('cFileName').textContent = 'Click to upload';
+    document.getElementById('cErr').style.display = 'none';
+    openModal('contractModal');
+  }
+  function openEdit(id, start, end, amount, notes){
+    editingId = id;
+    document.getElementById('contractModalTitle').textContent = 'Edit contract';
+    document.getElementById('tenantField').style.display = 'none';
+    document.getElementById('cStart').value = start;
+    document.getElementById('cEnd').value = end;
+    document.getElementById('cAmount').value = amount;
+    document.getElementById('cNotes').value = notes;
+    document.getElementById('cFile').value = '';
+    document.getElementById('cFileName').textContent = 'Click to upload (replaces existing file)';
+    document.getElementById('cErr').style.display = 'none';
+    openModal('contractModal');
+  }
+  function onFilePicked(){
+    const f = document.getElementById('cFile').files[0];
+    document.getElementById('cFileName').textContent = f ? f.name : 'Click to upload';
+  }
+  async function submitContract(){
+    const errEl = document.getElementById('cErr');
+    const start = document.getElementById('cStart').value;
+    if(!start){ errEl.textContent = 'Start date is required.'; errEl.style.display='block'; return; }
+    const fd = new FormData();
+    fd.append('start_date', start);
+    fd.append('end_date', document.getElementById('cEnd').value || '');
+    fd.append('rent_amount', parseFloat(document.getElementById('cAmount').value) || 0);
+    fd.append('notes', document.getElementById('cNotes').value);
+    const file = document.getElementById('cFile').files[0];
+    if(file) fd.append('file', file);
+
+    let url;
+    if(editingId){ url = '/owner/house/' + HID + '/contracts/update'; fd.append('id', editingId); }
+    else { url = '/owner/house/' + HID + '/contracts/add'; fd.append('tenant_id', document.getElementById('cTenant').value); }
+    const r = await fetch(url, { method:'POST', body: fd });
+    const d = await r.json();
+    if(d.ok) location.reload();
+    else { errEl.textContent = d.error || 'Error'; errEl.style.display='block'; }
+  }
+  async function deleteContract(id){
+    if(!confirm('Delete this contract?')) return;
+    const r = await fetch('/owner/house/' + HID + '/contracts/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id })
+    });
+    const d = await r.json();
+    if(d.ok) document.getElementById('c-' + id)?.remove(); else alert('Error.');
+  }
+</script>
+{% endblock %}

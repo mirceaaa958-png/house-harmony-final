@@ -1,12 +1,12 @@
 {% extends "owner_base.html" %}
 {% import "_owner_house_macros.html" as hm %}
-{% block title %}Owner Console — {{ house.name }} — Chiriași{% endblock %}
+{% block title %}Owner Console — {{ house.name }} — Tenants{% endblock %}
 
 {% block content %}
-{{ hm.house_subheader(house, house.id, 'tenants', 'Chiriași') }}
+{{ hm.house_subheader(house, house.id, 'tenants', 'Tenants') }}
 
-<div class="sec-head"><span class="sec-title">Toți chiriașii ({{ tenants|length }})</span>
-  <button class="btn btn-primary btn-sm" onclick="inviteTenant()"><i class="ti ti-user-plus"></i> Invită</button></div>
+<div class="sec-head"><span class="sec-title">All tenants ({{ tenants|length }})</span>
+  <button class="btn btn-primary btn-sm" onclick="openModal('inviteModal')"><i class="ti ti-user-plus"></i> Invite</button></div>
 {% for t in tenants %}
 <div class="row-card flex" style="justify-content:space-between;">
   <div class="flex">
@@ -15,36 +15,61 @@
       <div class="flex"><span style="font-weight:700;">{{ t.name }}</span>
         <span class="badge {% if t.xp < 0 %}b-orange{% else %}b-green{% endif %}">{{ '+' if t.xp >= 0 else '' }}{{ t.xp }} XP</span></div>
       <div class="flex" style="margin-top:5px;gap:6px;">
-        {% if t.on_vacation %}<span class="badge b-orange">Vacanță</span>{% endif %}
+        {% if t.on_vacation %}<span class="badge b-orange">Away</span>{% endif %}
       </div>
       <div class="muted" style="margin-top:5px;">{{ t.email }}</div>
     </div>
   </div>
   <div class="flex">
-    <button class="icon-btn" onclick="removeTenant({{ t.id }}, {{ t.name|tojson }})" title="Scoate" style="color:var(--red);"><i class="ti ti-trash"></i></button>
+    <button class="icon-btn" onclick="removeTenant({{ t.id }}, {{ t.name|tojson }})" title="Remove"><i class="ti ti-trash"></i></button>
   </div>
 </div>
 {% else %}
-<div class="muted" style="padding:24px;text-align:center;">Niciun chirias încă. Apasă „Invită".</div>
+<div class="muted" style="padding:24px;text-align:center;">No tenants yet. Click "Invite" to add one.</div>
 {% endfor %}
+
+<div class="hh-modal-backdrop" id="inviteModal" onclick="if(event.target===this)closeModal('inviteModal')">
+  <div class="hh-modal">
+    <div class="hh-modal-head"><div class="hh-modal-title">Invite a tenant</div></div>
+    <div class="hh-modal-body">
+      <div class="field"><label>Name</label><input class="inp" id="inviteName" style="width:100%;"></div>
+      <div class="field"><label>Email</label><input class="inp" id="inviteEmail" type="email" style="width:100%;"></div>
+      <div class="hh-modal-err" id="inviteErr"></div>
+    </div>
+    <div class="hh-modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('inviteModal')">Cancel</button>
+      <button class="btn btn-primary" id="inviteSubmit" onclick="inviteTenant()"><i class="ti ti-send"></i> Send invite</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+  const HID = {{ house.id }};
   async function inviteTenant(){
-    const name = prompt('Numele chiriașului:'); if(!name) return;
-    const email = prompt('Emailul chiriașului:'); if(!email) return;
-    const fd = new FormData(); fd.append('name', name.trim()); fd.append('email', email.trim());
-    const r = await fetch('/owner/invite', { method:'POST', body: fd });
+    const errEl = document.getElementById('inviteErr');
+    const name = document.getElementById('inviteName').value.trim();
+    const email = document.getElementById('inviteEmail').value.trim();
+    if(!name || !email){
+      errEl.textContent = 'Name and email are required.';
+      errEl.style.display = 'block';
+      return;
+    }
+    const btn = document.getElementById('inviteSubmit');
+    btn.disabled = true;
+    const fd = new FormData(); fd.append('name', name); fd.append('email', email);
+    const r = await fetch('/owner/house/' + HID + '/invite', { method:'POST', body: fd });
     const d = await r.json();
-    if(d.ok){ alert('Invitație trimisă către ' + email); location.reload(); }
-    else alert('Eroare la invitație.');
+    btn.disabled = false;
+    if(d.ok){ location.reload(); }
+    else{ errEl.textContent = 'Error sending invite.'; errEl.style.display = 'block'; }
   }
   async function removeTenant(id, name){
-    if(!confirm('Sigur scoți pe ' + name + ' din casă? Datele lui vor fi șterse (GDPR).')) return;
-    const r = await fetch('/owner/tenant/' + id + '/remove', { method:'POST' });
+    if(!confirm('Remove ' + name + ' from the house? Their data will be deleted (GDPR).')) return;
+    const r = await fetch('/owner/house/' + HID + '/tenant/' + id + '/remove', { method:'POST' });
     const d = await r.json();
-    if(d.ok){ location.reload(); } else alert('Eroare: ' + (d.error || 'nu se poate scoate'));
+    if(d.ok){ location.reload(); } else alert('Error: ' + (d.error || 'cannot remove'));
   }
 </script>
 {% endblock %}

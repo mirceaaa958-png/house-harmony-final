@@ -14,7 +14,7 @@ from database import get_db
 from translations import get_t
 from extensions import (today_local, allowed_file, _safe_send, login_required,
                         owner_required, get_house_tenants, _generate_tasks_for_house,
-                        _apply_penalties_all_houses)
+                        _apply_penalties_all_houses, get_owned_house, get_tenant_rent)
 from scheduler.trash_rotation import get_trash_tenant, get_upcoming_trash
 from scheduler.cleaning_rotation import get_cleaning_assignments, get_week_number, get_cleaning_deadline
 from mailer_service.mailer import (send_bulk_complaint_email, send_rent_update_email,
@@ -79,11 +79,15 @@ def bills():
 @bills_bp.route("/bills/rent/update", methods=["POST"])
 @owner_required
 def bills_rent_update():
-    house_id = session["house_id"]
     data     = request.get_json()
+    conn = get_db()
+    house    = get_owned_house(conn, data.get("house_id"), session["owner_id"])
+    if not house:
+        conn.close()
+        return jsonify({"ok": False, "error": "Forbidden"}), 403
+    house_id = house["id"]
     amount   = float(data.get("amount", 0))
     due_date = data.get("due_date") or None
-    conn = get_db()
     if conn.execute("SELECT id FROM bills_config WHERE house_id=?", (house_id,)).fetchone():
         conn.execute("UPDATE bills_config SET rent_amount=?, rent_due_date=?, updated_at=? WHERE house_id=?",
                      (amount, due_date, datetime.utcnow(), house_id))
@@ -94,7 +98,6 @@ def bills_rent_update():
     tenants = get_house_tenants(house_id)
     n = max(len(tenants), 1)
     emails = [t["email"] for t in tenants]
-    house  = conn.execute("SELECT name FROM houses WHERE id=?", (house_id,)).fetchone()
     conn.close()
     _safe_send(send_rent_update_email, emails, house["name"], amount, round(amount / n, 2))
     return jsonify({"ok": True, "per_person": round(amount / n, 2)})
@@ -103,9 +106,14 @@ def bills_rent_update():
 @bills_bp.route("/bills/budget/update", methods=["POST"])
 @owner_required
 def bills_budget_update():
-    house_id = session["house_id"]
-    amount   = float(request.get_json().get("amount", 0))
+    data   = request.get_json()
     conn = get_db()
+    house  = get_owned_house(conn, data.get("house_id"), session["owner_id"])
+    if not house:
+        conn.close()
+        return jsonify({"ok": False, "error": "Forbidden"}), 403
+    house_id = house["id"]
+    amount   = float(data.get("amount", 0))
     if conn.execute("SELECT id FROM bills_config WHERE house_id=?", (house_id,)).fetchone():
         conn.execute("UPDATE bills_config SET common_budget=?, updated_at=? WHERE house_id=?",
                      (amount, datetime.utcnow(), house_id))
@@ -119,16 +127,21 @@ def bills_budget_update():
 @bills_bp.route("/bills/utility/add", methods=["POST"])
 @owner_required
 def bills_utility_add():
-    house_id = session["house_id"]
     data     = request.get_json()
+    conn = get_db()
+    house    = get_owned_house(conn, data.get("house_id"), session["owner_id"])
+    if not house:
+        conn.close()
+        return jsonify({"ok": False, "error": "Forbidden"}), 403
+    house_id = house["id"]
     name     = data.get("name", "").strip()
     amount   = float(data.get("amount", 0))
     icon     = data.get("icon", "ti-bolt")
     due_date = data.get("due_date") or None
     month    = today_local().strftime("%Y-%m")
     if not name:
+        conn.close()
         return jsonify({"ok": False, "error": "Name required"}), 400
-    conn = get_db()
     conn.execute("INSERT INTO utilities (house_id, name, icon, amount, month, due_date) VALUES (?,?,?,?,?,?)",
                  (house_id, name, icon, amount, month, due_date))
     conn.commit()
@@ -142,9 +155,13 @@ def bills_utility_add():
 @owner_required
 def bills_utility_update():
     data     = request.get_json()
-    util_id  = data.get("id")
-    house_id = session["house_id"]
     conn = get_db()
+    house    = get_owned_house(conn, data.get("house_id"), session["owner_id"])
+    if not house:
+        conn.close()
+        return jsonify({"ok": False, "error": "Forbidden"}), 403
+    house_id = house["id"]
+    util_id  = data.get("id")
     current  = conn.execute("SELECT amount, due_date FROM utilities WHERE id=? AND house_id=?",
                              (util_id, house_id)).fetchone()
     if not current:
@@ -162,10 +179,14 @@ def bills_utility_update():
 @bills_bp.route("/bills/utility/delete", methods=["POST"])
 @owner_required
 def bills_utility_delete():
-    util_id  = request.get_json().get("id")
-    house_id = session["house_id"]
+    data     = request.get_json()
     conn = get_db()
-    conn.execute("DELETE FROM utilities WHERE id=? AND house_id=?", (util_id, house_id))
+    house    = get_owned_house(conn, data.get("house_id"), session["owner_id"])
+    if not house:
+        conn.close()
+        return jsonify({"ok": False, "error": "Forbidden"}), 403
+    util_id = data.get("id")
+    conn.execute("DELETE FROM utilities WHERE id=? AND house_id=?", (util_id, house["id"]))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
@@ -193,10 +214,13 @@ def bills_expense_add():
 @bills_bp.route("/bills/expense/delete", methods=["POST"])
 @owner_required
 def bills_expense_delete():
-    expense_id = request.get_json().get("id")
-    house_id   = session["house_id"]
+    data = request.get_json()
     conn = get_db()
-    conn.execute("DELETE FROM common_expenses WHERE id=? AND house_id=?", (expense_id, house_id))
+    house = get_owned_house(conn, data.get("house_id"), session["owner_id"])
+    if not house:
+        conn.close()
+        return jsonify({"ok": False, "error": "Forbidden"}), 403
+    conn.execute("DELETE FROM common_expenses WHERE id=? AND house_id=?", (data.get("id"), house["id"]))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})

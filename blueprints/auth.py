@@ -14,12 +14,13 @@ from database import get_db
 from translations import get_t
 from extensions import (today_local, allowed_file, _safe_send, login_required,
                         owner_required, get_house_tenants, _generate_tasks_for_house,
-                        _apply_penalties_all_houses)
+                        _apply_penalties_all_houses, rate_limit)
 from scheduler.trash_rotation import get_trash_tenant, get_upcoming_trash
 from scheduler.cleaning_rotation import get_cleaning_assignments, get_week_number, get_cleaning_deadline
 from mailer_service.mailer import (send_bulk_complaint_email, send_rent_update_email,
     send_task_reminder_email, send_task_missed_email,
-    send_weekly_summary_email, send_xp_penalty_email, send_welcome_email)
+    send_weekly_summary_email, send_xp_penalty_email, send_welcome_email,
+    send_password_reset_email)
 from mailer_service.invite_mailer import send_invite_email
 from mailer_service.push_service import send_push_to_tenant, send_push_to_house
 from gdpr.data_deletion import delete_tenant_data
@@ -42,23 +43,48 @@ def _generate_house_code(conn):
 def index():
     if "tenant_id" in session:
         return redirect(url_for("tenant.dashboard"))
-    return redirect(url_for("auth.login"))
+    if "owner_id" in session:
+        return redirect(url_for("owner.owner_console"))
+    return render_template("welcome.html")
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
+@rate_limit(max_calls=10, per_seconds=300)
 def login():
+    """Tenant-only sign in. The owner app is entirely separate — see /owner/login."""
     if request.method == "POST":
         email    = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         conn = get_db()
         tenant = conn.execute("SELECT * FROM tenants WHERE email=?", (email,)).fetchone()
+        conn.close()
         if tenant and check_password_hash(tenant["password_hash"], password):
-            conn.close()
             session["tenant_id"] = tenant["id"]
             session["house_id"]  = tenant["house_id"]
             session["name"]      = tenant["name"]
             return redirect(url_for("tenant.dashboard"))
 
+        return render_template("login.html", error="Invalid email or password.")
+    return render_template("login.html", tab=request.args.get("tab", "login"))
+
+
+@auth_bp.route("/logout")
+def logout():
+    was_owner = "owner_id" in session
+    session.clear()
+    if was_owner:
+        return redirect(url_for("auth.owner_login"))
+    return redirect(url_for("auth.login"))
+
+
+@auth_bp.route("/owner/login", methods=["GET", "POST"])
+@rate_limit(max_calls=10, per_seconds=300)
+def owner_login():
+    """Owner-only sign in. Completely separate from the tenant app's /login."""
+    if request.method == "POST":
+        email    = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        conn = get_db()
         owner = conn.execute("SELECT * FROM owners WHERE email=?", (email,)).fetchone()
         if owner and check_password_hash(owner["password_hash"], password):
             house = conn.execute("SELECT id FROM houses WHERE owner_id=?", (owner["id"],)).fetchone()
@@ -69,17 +95,12 @@ def login():
             return redirect(url_for("owner.owner_console"))
 
         conn.close()
-        return render_template("login.html", error="Invalid email or password.")
-    return render_template("login.html")
-
-
-@auth_bp.route("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("auth.login"))
+        return render_template("owner_login.html", error="Invalid email or password.")
+    return render_template("owner_login.html")
 
 
 @auth_bp.route("/owner/register", methods=["GET", "POST"])
+@rate_limit(max_calls=6, per_seconds=3600)
 def owner_register():
     if request.method == "POST":
         name     = request.form.get("name", "").strip()
@@ -118,6 +139,7 @@ def owner_register():
 
 
 @auth_bp.route("/join", methods=["POST"])
+@rate_limit(max_calls=8, per_seconds=3600)
 def join():
     code     = request.form.get("code", "").strip().upper()
     name     = request.form.get("name", "").strip()
@@ -247,4 +269,96 @@ def invite_accept():
     _safe_send(send_welcome_email, invite["email"], invite["name"], house["name"] if house else "your house")
 
     return redirect(url_for("tenant.dashboard"))
+
+
+# ── PASSWORD RESET (shared by tenant + owner) ────────────────
+
+def _hash_token(raw):
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _issue_reset(conn, user_type, user_id):
+    """Create a single-use reset token (valid 1h). Only the hash is stored."""
+    raw = secrets.token_urlsafe(32)
+    expires = datetime.utcnow() + timedelta(hours=1)
+    conn.execute(
+        "INSERT INTO password_resets (user_type, user_id, token_hash, expires_at) VALUES (?,?,?,?)",
+        (user_type, user_id, _hash_token(raw), expires.isoformat())
+    )
+    conn.commit()
+    return raw
+
+
+def _consume_reset(conn, raw):
+    """Return (user_type, user_id) for a valid, unused, unexpired token — else None."""
+    row = conn.execute(
+        "SELECT * FROM password_resets WHERE token_hash=? AND used=0", (_hash_token(raw),)
+    ).fetchone()
+    if not row:
+        return None
+    if datetime.fromisoformat(row["expires_at"]) < datetime.utcnow():
+        return None
+    return row["user_type"], row["user_id"], row["id"]
+
+
+def _do_forgot(user_type, table, template, action_url):
+    """Shared forgot-password handler. Never reveals whether an email exists."""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        conn = get_db()
+        user = conn.execute(f"SELECT id, name, email FROM {table} WHERE email=?", (email,)).fetchone()
+        if user:
+            raw = _issue_reset(conn, user_type, user["id"])
+            reset_url = request.host_url.rstrip("/") + url_for(f"auth.{action_url}", token=raw)
+            _safe_send(send_password_reset_email, user["email"], user["name"], reset_url)
+        conn.close()
+        return render_template(template, sent=True)
+    return render_template(template, sent=False)
+
+
+def _do_reset(raw, table, template, login_endpoint):
+    conn = get_db()
+    result = _consume_reset(conn, raw)
+    if not result:
+        conn.close()
+        return render_template(template, invalid=True)
+    _, user_id, reset_id = result
+    if request.method == "POST":
+        pw = request.form.get("password", "")
+        if len(pw) < 8:
+            conn.close()
+            return render_template(template, invalid=False, token=raw,
+                                   error="Password must be at least 8 characters.")
+        conn.execute(f"UPDATE {table} SET password_hash=? WHERE id=?",
+                     (generate_password_hash(pw), user_id))
+        conn.execute("UPDATE password_resets SET used=1 WHERE id=?", (reset_id,))
+        conn.commit()
+        conn.close()
+        return render_template(template, done=True, login_endpoint=login_endpoint)
+    conn.close()
+    return render_template(template, invalid=False, token=raw)
+
+
+@auth_bp.route("/forgot-password", methods=["GET", "POST"])
+@rate_limit(max_calls=6, per_seconds=900)
+def forgot_password():
+    return _do_forgot("tenant", "tenants", "forgot_password.html", "reset_password")
+
+
+@auth_bp.route("/reset-password/<token>", methods=["GET", "POST"])
+@rate_limit(max_calls=10, per_seconds=900)
+def reset_password(token):
+    return _do_reset(token, "tenants", "reset_password.html", "auth.login")
+
+
+@auth_bp.route("/owner/forgot-password", methods=["GET", "POST"])
+@rate_limit(max_calls=6, per_seconds=900)
+def owner_forgot_password():
+    return _do_forgot("owner", "owners", "forgot_password.html", "owner_reset_password")
+
+
+@auth_bp.route("/owner/reset-password/<token>", methods=["GET", "POST"])
+@rate_limit(max_calls=10, per_seconds=900)
+def owner_reset_password(token):
+    return _do_reset(token, "owners", "reset_password.html", "auth.owner_login")
 

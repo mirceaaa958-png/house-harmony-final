@@ -15,7 +15,7 @@
 .expense-row:last-child { border-bottom:none; }
 .prog-bar { height:6px; background:#F2F2F7; border-radius:99px; overflow:hidden; margin-top:8px; }
 .prog-fill { height:100%; border-radius:99px; transition:width 0.6s cubic-bezier(0.34,1.1,0.64,1); }
-.add-btn { display:flex; align-items:center; gap:8px; padding:13px 0; font-size:14px; font-weight:600; color:#1C1C1E; cursor:pointer; border:none; background:none; font-family:inherit; width:100%; }
+.add-btn { display:flex; align-items:center; gap:8px; padding:13px 0; font-size:14px; font-weight:600; color:#000000; cursor:pointer; border:none; background:none; font-family:inherit; width:100%; }
 .add-btn:hover { opacity:0.7; }
 .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(8px); z-index:400; display:none; align-items:flex-end; justify-content:center; }
 .modal-backdrop.open { display:flex; }
@@ -30,13 +30,13 @@
   <div class="modal-sheet">
     <div class="modal-handle"></div>
     <div class="modal-body">
-      <div style="font-size:19px;font-weight:700;color:#1C1C1E;margin-bottom:20px;">{{ t.bills_add_expense }}</div>
+      <div style="font-size:19px;font-weight:700;color:#000000;margin-bottom:20px;">{{ t.bills_add_expense }}</div>
       <div style="margin-bottom:14px;">
-        <div style="font-size:12px;font-weight:600;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">{{ t.bills_expense_what }}</div>
+        <div style="font-size:12px;font-weight:600;color:#000000;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">{{ t.bills_expense_what }}</div>
         <input class="input-field" id="expDesc" placeholder="{{ t.bills_expense_placeholder }}" />
       </div>
       <div style="margin-bottom:20px;">
-        <div style="font-size:12px;font-weight:600;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">{{ t.bills_expense_amount }}</div>
+        <div style="font-size:12px;font-weight:600;color:#000000;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">{{ t.bills_expense_amount }}</div>
         <input class="input-field" id="expAmount" type="number" min="0" step="0.01" placeholder="0.00" />
       </div>
       <button class="btn-primary" onclick="submitExpense()">{{ t.bills_add_expense_btn }}</button>
@@ -52,8 +52,8 @@
     <!-- HEADER -->
     <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 0 20px;">
       <div>
-        <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ month_display }}</div>
-        <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ t.bills_title }}</div>
+        <div style="font-size:13px;color:#000000;font-weight:500;margin-bottom:3px;">{{ month_display }}</div>
+        <div style="font-size:26px;font-weight:700;color:#000000;letter-spacing:-0.5px;">{{ t.bills_title }}</div>
       </div>
     </div>
 
@@ -99,13 +99,13 @@
             <i class="ti ti-bolt" style="font-size:22px;color:#1565C0;"></i>
           </div>
           <div>
-            <div style="font-size:16px;font-weight:700;color:#1C1C1E;">{{ t.bills_utilities }}</div>
-            <div style="font-size:13px;color:#8E8E93;margin-top:2px;">€{{ "%.2f"|format(utils_per) }}/{{ t.bills_person }} · {{ utilities|length }} {{ t.bills_item if utilities|length == 1 else t.bills_items }}</div>
+            <div style="font-size:16px;font-weight:700;color:#000000;">{{ t.bills_utilities }}</div>
+            <div style="font-size:13px;color:#000000;margin-top:2px;">€{{ "%.2f"|format(utils_per) }}/{{ t.bills_person }} · {{ utilities|length }} {{ t.bills_item if utilities|length == 1 else t.bills_items }}</div>
           </div>
         </div>
         <div style="text-align:right;">
           <div style="font-size:20px;font-weight:800;color:#1565C0;">€{{ "%.0f"|format(total_utils) }}</div>
-          <div style="font-size:11px;color:#8E8E93;">{{ t.lbl_total }}</div>
+          <div style="font-size:11px;color:#000000;">{{ t.lbl_total }}</div>
         </div>
       </div>
 
@@ -113,9 +113,9 @@
         {% for u in utilities %}
         <div class="util-row" id="util-{{ u.id }}">
           <div style="display:flex;align-items:center;gap:10px;">
-            <i class="ti {{ u.icon }}" style="font-size:18px;color:#636366;width:20px;text-align:center;"></i>
-            <span style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ u.name }}</span>
-            <span style="font-size:12px;color:#8E8E93;">€{{ "%.2f"|format(u.amount / n) }}/{{ t.bills_person }}</span>
+            <i class="ti {{ u.icon }}" style="font-size:18px;color:#000000;width:20px;text-align:center;"></i>
+            <span style="font-size:14px;font-weight:600;color:#000000;">{{ u.name }}</span>
+            <span style="font-size:12px;color:#000000;">€{{ "%.2f"|format(u.amount / n) }}/{{ t.bills_person }}</span>
             {% if u.due_date %}<span style="font-size:11px;color:#FF9500;">scadent {{ u.due_date }}</span>{% endif %}
           </div>
           <span style="font-size:15px;font-weight:700;color:#1565C0;">€{{ "%.2f"|format(u.amount) }}</span>
@@ -124,7 +124,7 @@
 
         <!-- Per-person summary -->
         <div style="background:#F2F2F7;border-radius:12px;padding:12px 14px;margin:12px 0 0;display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:13px;color:#636366;font-weight:500;">{{ t.bills_each_pays }}</span>
+          <span style="font-size:13px;color:#000000;font-weight:500;">{{ t.bills_each_pays }}</span>
           <span style="font-size:16px;font-weight:800;color:#1565C0;">€{{ "%.2f"|format(utils_per) }}</span>
         </div>
       </div>
@@ -139,8 +139,8 @@
             <i class="ti ti-shopping-cart" style="font-size:22px;color:#1B5E20;"></i>
           </div>
           <div>
-            <div style="font-size:16px;font-weight:700;color:#1C1C1E;">{{ t.bills_expenses }}</div>
-            <div style="font-size:13px;color:#8E8E93;margin-top:2px;">
+            <div style="font-size:16px;font-weight:700;color:#000000;">{{ t.bills_expenses }}</div>
+            <div style="font-size:13px;color:#000000;margin-top:2px;">
               {% if common_budget > 0 %}
                 €{{ "%.2f"|format(total_spent) }} / €{{ "%.0f"|format(common_budget) }} {{ t.bills_budget }}
               {% else %}{{ t.bills_no_budget }}{% endif %}
@@ -152,7 +152,7 @@
           {% set pct = [(total_spent / common_budget * 100), 100]|min|int %}
           <div style="text-align:right;">
             <div style="font-size:20px;font-weight:800;color:{% if pct >= 90 %}#FF3B30{% elif pct >= 70 %}#FF9500{% else %}#34C759{% endif %};">{{ pct }}%</div>
-            <div style="font-size:11px;color:#8E8E93;">{{ t.bills_used }}</div>
+            <div style="font-size:11px;color:#000000;">{{ t.bills_used }}</div>
           </div>
           {% endif %}
         </div>
@@ -164,8 +164,8 @@
           {% set pct = [(total_spent / common_budget * 100), 100]|min %}
           <div style="padding:12px 0;border-bottom:0.5px solid #F2F2F7;">
             <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-              <span style="font-size:12px;color:#8E8E93;">{{ t.bills_spent }}: €{{ "%.2f"|format(total_spent) }}</span>
-              <span style="font-size:12px;color:#8E8E93;">{{ t.bills_budget }}: €{{ "%.0f"|format(common_budget) }}</span>
+              <span style="font-size:12px;color:#000000;">{{ t.bills_spent }}: €{{ "%.2f"|format(total_spent) }}</span>
+              <span style="font-size:12px;color:#000000;">{{ t.bills_budget }}: €{{ "%.0f"|format(common_budget) }}</span>
             </div>
             <div class="prog-bar">
               <div class="prog-fill" style="width:{{ pct }}%;background:{% if pct >= 90 %}#FF3B30{% elif pct >= 70 %}#FF9500{% else %}#34C759{% endif %};"></div>
@@ -177,15 +177,15 @@
           {% for e in common_expenses %}
           <div class="expense-row" id="exp-{{ e.id }}">
             <div style="flex:1;min-width:0;">
-              <div style="font-size:14px;font-weight:600;color:#1C1C1E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ e.description }}</div>
-              <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ e.tenant_name or 'Unknown' }}</div>
+              <div style="font-size:14px;font-weight:600;color:#000000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ e.description }}</div>
+              <div style="font-size:12px;color:#000000;margin-top:2px;">{{ e.tenant_name or 'Unknown' }}</div>
             </div>
             <span style="font-size:15px;font-weight:700;color:#1B5E20;flex-shrink:0;">€{{ "%.2f"|format(e.amount) }}</span>
           </div>
           {% endfor %}
 
           {% if not common_expenses %}
-          <div style="padding:16px 0;text-align:center;color:#8E8E93;font-size:14px;">{{ t.bills_no_expenses_month }}</div>
+          <div style="padding:16px 0;text-align:center;color:#000000;font-size:14px;">{{ t.bills_no_expenses_month }}</div>
           {% endif %}
 
           <button class="add-btn" onclick="openModal('expenseModal')">

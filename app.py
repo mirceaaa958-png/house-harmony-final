@@ -1,8 +1,9 @@
 """House Harmony — application entry point. Assembles blueprints and the scheduler."""
 import os
 import atexit
+from datetime import timedelta
 
-from flask import Flask, session
+from flask import Flask, session, render_template, request, jsonify
 
 import config
 from database import get_db, init_db
@@ -24,7 +25,67 @@ init_db()
 app.config["UPLOAD_FOLDER"] = config.UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
 
+# ── Session / cookie security ────────────────────────────────
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,          # JS can't read the session cookie
+    SESSION_COOKIE_SAMESITE="Lax",         # blocks cross-site POST/fetch CSRF
+    SESSION_COOKIE_SECURE=config.IS_PROD,  # HTTPS-only cookie in production
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    MAX_CONTENT_LENGTH=config.MAX_CONTENT_LENGTH,
+)
+
+
+@app.before_request
+def _make_session_permanent():
+    session.permanent = True
+
+
 os.makedirs(config.UPLOAD_FOLDER, exist_ok=True)
+
+
+# ── Health check (for uptime monitors / load balancers) ──────
+@app.route("/healthz")
+def healthz():
+    try:
+        db = get_db()
+        db.execute("SELECT 1").fetchone()
+        db.close()
+        return jsonify({"status": "ok"}), 200
+    except Exception:
+        return jsonify({"status": "degraded"}), 503
+
+
+# ── Error pages ──────────────────────────────────────────────
+def _wants_json():
+    return request.path.startswith(("/api/", "/task/", "/bills/", "/owner/house/")) \
+        or request.accept_mimetypes.best == "application/json"
+
+
+@app.errorhandler(404)
+def _not_found(e):
+    if _wants_json():
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    return render_template("error.html", code=404,
+                           title="Page not found",
+                           message="The page you're looking for doesn't exist or has moved."), 404
+
+
+@app.errorhandler(500)
+def _server_error(e):
+    if _wants_json():
+        return jsonify({"ok": False, "error": "Server error"}), 500
+    return render_template("error.html", code=500,
+                           title="Something went wrong",
+                           message="An unexpected error occurred. Please try again in a moment."), 500
+
+
+@app.errorhandler(413)
+def _too_large(e):
+    if _wants_json():
+        return jsonify({"ok": False, "error": "File too large (max 8 MB)"}), 413
+    return render_template("error.html", code=413,
+                           title="File too large",
+                           message="The file you tried to upload exceeds the 8 MB limit."), 413
 
 
 @app.context_processor
@@ -71,8 +132,20 @@ def _start_scheduler():
 
 if __name__ == "__main__":
     init_db()
-    debug = True
-    # Start the scheduler once: in the reloader child (debug) or the sole process (no debug).
-    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+    debug = config.DEBUG
+    port  = int(os.getenv("PORT", "5000"))
+
+    if config.IS_PROD:
+        # Production: serve with waitress (a real WSGI server), scheduler once.
         _start_scheduler()
-    app.run(debug=debug, port=5000)
+        try:
+            from waitress import serve
+        except ImportError:
+            raise SystemExit("Production mode needs waitress:  pip install waitress")
+        print(f"[House Harmony] production server on 0.0.0.0:{port}")
+        serve(app, host="0.0.0.0", port=port)
+    else:
+        # Development: Flask reloader. Start the scheduler once (reloader child only).
+        if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+            _start_scheduler()
+        app.run(debug=debug, port=port)

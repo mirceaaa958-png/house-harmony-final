@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>House Harmony</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin:0; padding:0; }
+    html, body { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: #FFFFFF;
+      display: flex; flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .top {
+      text-align: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px 8px;
+    }
+    .top-eyebrow { font-size: 14px; color: #48484A; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .top-brand {
+      font-family: 'Pacifico', cursive;
+      font-size: 34px; font-weight: 400; color: #1C1C1E;
+      letter-spacing: -0.3px; margin-top: 4px; line-height: 1.2;
+    }
+
+    .carousel-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; padding: 12px 20px 0; }
+    .carousel {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      max-height: 100%;
+      border-radius: 32px;
+      overflow: hidden;
+      background: #F2F2F7;
+      display: flex;
+      margin: 0 auto;
+      touch-action: pan-y;
+    }
+    .carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    .slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    .dots { display: flex; justify-content: center; gap: 7px; padding: 10px 0 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #E5E5EA; transition: background 0.2s, transform 0.2s; cursor: pointer; }
+    .dot.active { background: #1C1C1E; transform: scale(1.15); }
+
+    .slide-text {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      font-weight: 500;
+      text-align: center;
+      font-size: 14.5px;
+      color: #48484A;
+      padding: 10px 22px 0;
+      overflow: hidden;
+      letter-spacing: 0;
+      line-height: 1.45;
+    }
+
+    .actions { padding: 18px 24px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+    .btn-join {
+      width: 100%; padding: 16px; background: #1C1C1E; color: white; border: none; border-radius: 16px;
+      font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: none;
+      text-align: center; display: block; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-join:hover { opacity: 0.88; }
+    .btn-join:active { transform: scale(0.98); }
+    .btn-signin {
+      width: 100%; padding: 16px; background: none; color: #1C1C1E; border: none; border-radius: 16px;
+      font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: none;
+      text-align: center; display: block;
+    }
+    .btn-signin:hover { opacity: 0.7; }
+  </style>
+</head>
+<body>
+
+  <div class="top">
+    <div class="top-eyebrow">Welcome to</div>
+    <div class="top-brand">House Harmony</div>
+  </div>
+
+  <div class="carousel-wrap">
+    <div class="carousel" id="carousel">
+      <div class="carousel-track" id="track">
+        <div class="slide"><img src="/static/onboarding/slide1.png" alt="" draggable="false" /></div>
+        <div class="slide"><img src="/static/onboarding/slide2.png" alt="" draggable="false" /></div>
+        <div class="slide"><img src="/static/onboarding/slide3.png" alt="" draggable="false" /></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-text" id="slideText">The stress of wondering who will clean, and when, is finally gone. House Harmony keeps every shared responsibility organized, fair, and effortless, so you can spend less time chasing chores and more time enjoying the moments that truly matter.</div>
+
+  <div class="dots" id="dots">
+    <div class="dot active" data-i="0" onclick="goTo(0)"></div>
+    <div class="dot" data-i="1" onclick="goTo(1)"></div>
+    <div class="dot" data-i="2" onclick="goTo(2)"></div>
+  </div>
+
+  <div class="actions">
+    <a href="/login?tab=register" class="btn-join">Join a House</a>
+    <a href="/login" class="btn-signin">Sign In</a>
+  </div>
+
+  <script>
+    const SLIDE_TEXTS = [
+      'The stress of wondering who will clean, and when, is finally gone. House Harmony keeps every shared responsibility organized, fair, and effortless, so you can spend less time chasing chores and more time enjoying the moments that truly matter.',
+      'Everything you need is right in your pocket — check today’s tasks, mark them done, and stay connected with your housemates wherever you are.',
+      'House Harmony brings housemates closer — less mess, fewer arguments, and more time to actually enjoy living together.'
+    ];
+    const track = document.getElementById('track');
+    const dots = document.querySelectorAll('.dot');
+    const slideText = document.getElementById('slideText');
+    let current = 0;
+
+    function render() {
+      track.style.transform = `translateX(-${current * 100}%)`;
+      dots.forEach((d, i) => d.classList.toggle('active', i === current));
+      slideText.textContent = SLIDE_TEXTS[current];
+    }
+
+    function goTo(i) {
+      current = (i + 3) % 3;
+      render();
+    }
+
+    // Lock the text block to a single fixed height (the tallest of the 3 texts)
+    // so the carousel image never shifts up/down as the slide text changes length.
+    function lockSlideTextHeight() {
+      const clone = slideText.cloneNode(false);
+      clone.style.position = 'absolute';
+      clone.style.visibility = 'hidden';
+      clone.style.height = 'auto';
+      clone.style.width = slideText.getBoundingClientRect().width + 'px';
+      document.body.appendChild(clone);
+      let max = 0;
+      SLIDE_TEXTS.forEach(t => { clone.textContent = t; max = Math.max(max, clone.scrollHeight); });
+      document.body.removeChild(clone);
+      slideText.style.height = max + 'px';
+    }
+
+    function initHeight() {
+      lockSlideTextHeight();
+      window.addEventListener('resize', lockSlideTextHeight);
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(initHeight);
+    } else {
+      initHeight();
+    }
+
+    // Swipe support
+    const carousel = document.getElementById('carousel');
+    let startX = null;
+    carousel.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    carousel.addEventListener('touchend', e => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 40) goTo(current + (dx < 0 ? 1 : -1));
+      startX = null;
+    }, { passive: true });
+
+    render();
+  </script>
+</body>
+</html>

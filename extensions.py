@@ -1,10 +1,13 @@
 """Shared helpers, decorators and cross-cutting functions used by all blueprints."""
 import os
+import time
+import threading
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, date
 from zoneinfo import ZoneInfo
 from functools import wraps
 
-from flask import session, redirect, url_for, abort
+from flask import session, redirect, url_for, abort, request, jsonify, render_template
 
 import config
 from database import get_db
@@ -12,6 +15,47 @@ from scheduler.trash_rotation import get_trash_tenant
 from scheduler.cleaning_rotation import get_cleaning_assignments
 
 APP_TZ = ZoneInfo(config.APP_TIMEZONE)
+
+
+# ── Rate limiting (dependency-free, in-memory sliding window) ──
+# Keyed by client IP + endpoint. Fine for single/few-process deployments; swap
+# the store for Redis if you ever scale to many workers.
+_rl_lock = threading.Lock()
+_rl_hits = defaultdict(deque)
+
+
+def _client_ip():
+    # Honour the first proxy hop if present (behind nginx/Cloudflare), else remote_addr.
+    fwd = request.headers.get("X-Forwarded-For", "")
+    return fwd.split(",")[0].strip() if fwd else (request.remote_addr or "unknown")
+
+
+def rate_limit(max_calls, per_seconds):
+    """Allow at most `max_calls` per `per_seconds` window, per IP+endpoint.
+    On limit, returns 429 (JSON for API-ish paths, an error page otherwise)."""
+    def decorator(f):
+        @wraps(f)
+        def wrapped(*args, **kwargs):
+            key = f"{_client_ip()}:{request.endpoint}"
+            now = time.time()
+            with _rl_lock:
+                dq = _rl_hits[key]
+                while dq and dq[0] <= now - per_seconds:
+                    dq.popleft()
+                if len(dq) >= max_calls:
+                    retry = int(per_seconds - (now - dq[0])) + 1
+                    if request.accept_mimetypes.best == "application/json" or request.is_json:
+                        resp = jsonify({"ok": False, "error": "Too many attempts. Please wait."})
+                        resp.status_code = 429
+                        resp.headers["Retry-After"] = str(retry)
+                        return resp
+                    return render_template("error.html", code=429,
+                        title="Too many attempts",
+                        message=f"You've made too many requests. Please wait about {retry} seconds and try again."), 429
+                dq.append(now)
+            return f(*args, **kwargs)
+        return wrapped
+    return decorator
 
 
 def today_local() -> date:
@@ -95,9 +139,28 @@ def owner_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         if "owner_id" not in session:
-            return redirect(url_for("auth.login"))
+            return redirect(url_for("auth.owner_login"))
         return f(*args, **kwargs)
     return decorated
+
+
+def get_owned_house(conn, house_id, owner_id):
+    """Returns the house row if it exists and belongs to this owner, else None.
+    Never trust session["house_id"] for multi-house owners — always verify against the DB."""
+    if not house_id:
+        return None
+    return conn.execute("SELECT * FROM houses WHERE id=? AND owner_id=?", (house_id, owner_id)).fetchone()
+
+
+def get_tenant_rent(conn, tenant_id):
+    """The tenant's individual monthly rent, from their most recent contract.
+    Rent is NOT split across the house anymore — the owner sets it per tenant
+    when creating the contract. Returns None if the tenant has no contract."""
+    row = conn.execute(
+        "SELECT rent_amount FROM contracts WHERE tenant_id=? ORDER BY start_date DESC, id DESC LIMIT 1",
+        (tenant_id,)
+    ).fetchone()
+    return row["rent_amount"] if row else None
 
 
 def get_house_tenants(house_id):

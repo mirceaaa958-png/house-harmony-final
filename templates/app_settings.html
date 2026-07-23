@@ -6,24 +6,24 @@
   <div class="scroll-content" style="padding-top:0;padding-left:16px;padding-right:16px;">
 
     <div style="padding:12px 0 16px;">
-      <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.settings_subtitle }}</div>
-      <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ t.settings_title }}</div>
+      <div style="font-size:13px;color:#000000;font-weight:500;margin-bottom:3px;">{{ t.settings_subtitle }}</div>
+      <div style="font-size:26px;font-weight:700;color:#000000;letter-spacing:-0.5px;">{{ t.settings_title }}</div>
     </div>
 
     <!-- Account -->
     <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_account }}</div>
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:0.5px solid #F2F2F7;">
-        <div class="avatar" style="width:44px;height:44px;background:#F2F2F7;color:#1C1C1E;font-size:15px;font-weight:700;">{{ me.name[:2].upper() }}</div>
+        <div class="avatar" style="width:44px;height:44px;background:#F2F2F7;color:#000000;font-size:15px;font-weight:700;">{{ me.name[:2].upper() }}</div>
         <div style="flex:1;">
-          <div style="font-size:15px;font-weight:600;color:#1C1C1E;">{{ me.name }}</div>
-          <div style="font-size:13px;color:#8E8E93;margin-top:2px;">{{ me.email }}</div>
+          <div style="font-size:15px;font-weight:600;color:#000000;">{{ me.name }}</div>
+          <div style="font-size:13px;color:#000000;margin-top:2px;">{{ me.email }}</div>
         </div>
       </div>
       <a href="/profile" style="display:flex;align-items:center;gap:12px;padding:14px 20px;text-decoration:none;">
-        <i class="ti ti-user-edit" style="font-size:20px;color:#636366;"></i>
-        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_edit_profile }}</div>
-        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+        <i class="ti ti-user-edit" style="font-size:20px;color:#000000;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#000000;">{{ t.settings_edit_profile }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#000000;"></i>
       </a>
     </div>
 
@@ -36,16 +36,16 @@
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
           <span style="font-size:22px;">🏖</span>
           <div>
-            <div style="font-size:15px;font-weight:600;color:#1C1C1E;">{{ t.settings_on_vacation }}</div>
+            <div style="font-size:15px;font-weight:600;color:#000000;">{{ t.settings_on_vacation }}</div>
             {% if me.vacation_until %}
-            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ t.settings_back_on }} {{ me.vacation_until }}</div>
+            <div style="font-size:12px;color:#000000;margin-top:2px;">{{ t.settings_back_on }} {{ me.vacation_until }}</div>
             {% else %}
-            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ t.settings_no_return }}</div>
+            <div style="font-size:12px;color:#000000;margin-top:2px;">{{ t.settings_no_return }}</div>
             {% endif %}
           </div>
           <span class="pill pill-orange" style="margin-left:auto;">{{ t.lbl_away }}</span>
         </div>
-        <div style="font-size:12px;color:#8E8E93;line-height:1.5;">{{ t.settings_vacation_desc }}</div>
+        <div style="font-size:12px;color:#000000;line-height:1.5;">{{ t.settings_vacation_desc }}</div>
       </div>
       <button onclick="clearVacation()" style="width:100%;padding:14px 20px;background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;color:#FF3B30;font-family:inherit;text-align:left;display:flex;align-items:center;gap:8px;">
         <i class="ti ti-home-move" style="font-size:18px;"></i> {{ t.settings_im_back }}
@@ -53,11 +53,11 @@
       {% else %}
       <!-- Not on vacation -->
       <div style="padding:16px 20px;border-bottom:0.5px solid #F2F2F7;">
-        <div style="font-size:14px;font-weight:600;color:#1C1C1E;margin-bottom:4px;">{{ t.settings_going_away }}</div>
-        <div style="font-size:12px;color:#8E8E93;line-height:1.5;">{{ t.settings_going_away_desc }}</div>
+        <div style="font-size:14px;font-weight:600;color:#000000;margin-bottom:4px;">{{ t.settings_going_away }}</div>
+        <div style="font-size:12px;color:#000000;line-height:1.5;">{{ t.settings_going_away_desc }}</div>
       </div>
       <div style="padding:14px 20px;border-bottom:0.5px solid #F2F2F7;">
-        <label style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:8px;">{{ t.settings_return_date }}</label>
+        <label style="font-size:11px;font-weight:700;color:#000000;text-transform:uppercase;letter-spacing:0.06em;display:block;margin-bottom:8px;">{{ t.settings_return_date }}</label>
         <input type="date" id="vacationUntil" class="input-field" style="font-size:14px;padding:11px 14px;"
           min="{{ tomorrow_str }}" />
       </div>
@@ -73,8 +73,8 @@
       {% for label, desc in [(t.settings_notif_tasks, t.settings_notif_tasks_desc),(t.settings_notif_msgs, t.settings_notif_msgs_desc),(t.settings_notif_complaints, t.settings_notif_complaints_desc)] %}
       <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:{% if not loop.last %}0.5px solid #F2F2F7{% else %}none{% endif %};">
         <div style="flex:1;">
-          <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ label }}</div>
-          <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ desc }}</div>
+          <div style="font-size:14px;font-weight:600;color:#000000;">{{ label }}</div>
+          <div style="font-size:12px;color:#000000;margin-top:2px;">{{ desc }}</div>
         </div>
         <label style="position:relative;display:inline-block;width:44px;height:26px;">
           <input type="checkbox" checked style="opacity:0;width:0;height:0;" onchange="savePref(this)">
@@ -89,10 +89,10 @@
     <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_appearance }}</div>
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
       <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;" onclick="toggleDark()" style="cursor:pointer;">
-        <i class="ti ti-moon" id="apDarkIcon" style="font-size:20px;color:#636366;"></i>
+        <i class="ti ti-moon" id="apDarkIcon" style="font-size:20px;color:#000000;"></i>
         <div style="flex:1;">
-          <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.settings_dark_mode }}</div>
-          <div style="font-size:12px;color:#8E8E93;margin-top:2px;" id="apDarkDesc">Off</div>
+          <div style="font-size:14px;font-weight:600;color:#000000;">{{ t.settings_dark_mode }}</div>
+          <div style="font-size:12px;color:#000000;margin-top:2px;" id="apDarkDesc">Off</div>
         </div>
         <label style="position:relative;display:inline-block;width:44px;height:26px;pointer-events:none;">
           <span id="apDarkTrack" style="position:absolute;inset:0;border-radius:26px;background:#E5E5EA;transition:background 0.2s;"></span>
@@ -100,10 +100,10 @@
         </label>
       </div>
       <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;cursor:pointer;" onclick="toggleCompact()">
-        <i class="ti ti-layout-list" style="font-size:20px;color:#636366;"></i>
+        <i class="ti ti-layout-list" style="font-size:20px;color:#000000;"></i>
         <div style="flex:1;">
-          <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.settings_compact }}</div>
-          <div style="font-size:12px;color:#8E8E93;margin-top:2px;" id="apCompactDesc">Off</div>
+          <div style="font-size:14px;font-weight:600;color:#000000;">{{ t.settings_compact }}</div>
+          <div style="font-size:12px;color:#000000;margin-top:2px;" id="apCompactDesc">Off</div>
         </div>
         <label style="position:relative;display:inline-block;width:44px;height:26px;pointer-events:none;">
           <span id="apCompactTrack" style="position:absolute;inset:0;border-radius:26px;background:#E5E5EA;transition:background 0.2s;"></span>
@@ -116,24 +116,24 @@
     <div class="section-label" style="margin-bottom:8px;padding-left:4px;">{{ t.settings_legal }}</div>
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
       <a href="/privacy" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;text-decoration:none;">
-        <i class="ti ti-shield-check" style="font-size:20px;color:#636366;"></i>
-        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_privacy }}</div>
-        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+        <i class="ti ti-shield-check" style="font-size:20px;color:#000000;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#000000;">{{ t.settings_privacy }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#000000;"></i>
       </a>
       <a href="/terms" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;text-decoration:none;">
-        <i class="ti ti-file-description" style="font-size:20px;color:#636366;"></i>
-        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_terms }}</div>
-        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+        <i class="ti ti-file-description" style="font-size:20px;color:#000000;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#000000;">{{ t.settings_terms }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#000000;"></i>
       </a>
       <a href="/gdpr/export" style="display:flex;align-items:center;gap:12px;padding:14px 20px;text-decoration:none;">
-        <i class="ti ti-download" style="font-size:20px;color:#636366;"></i>
-        <div style="flex:1;font-size:14px;font-weight:500;color:#1C1C1E;">{{ t.settings_gdpr }}</div>
-        <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+        <i class="ti ti-download" style="font-size:20px;color:#000000;"></i>
+        <div style="flex:1;font-size:14px;font-weight:500;color:#000000;">{{ t.settings_gdpr }}</div>
+        <i class="ti ti-chevron-right" style="font-size:16px;color:#000000;"></i>
       </a>
     </div>
 
     <div style="text-align:center;padding:8px 0 20px;">
-      <div style="font-size:12px;color:#C7C7CC;font-weight:500;">House Harmony v1.0</div>
+      <div style="font-size:12px;color:#000000;font-weight:500;">House Harmony v1.0</div>
     </div>
 
   </div>

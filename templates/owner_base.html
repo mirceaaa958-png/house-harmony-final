@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}House Harmony — Owner Console{% endblock %}</title>
   <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.2.0/dist/tabler-icons.min.css" rel="stylesheet">
   <style>
-    /* ── Cloudflare-style light theme ── */
+    /* ── Dark premium theme ── */
     :root{
-      --bg:#F7F7F8; --sidebar:#FFFFFF; --card:#FFFFFF; --card-2:#F6F6F7;
-      --border:#E6E6E9; --border-2:#D6D6DB;
-      --text:#1D1D1F; --text-2:#63636B; --text-3:#96969E;
-      --accent:#F6821F; --accent-weak:#FCEBD9; --accent-strong:#D96E12;
-      --violet:#5E5CE6; --red:#D83A34; --orange:#F6821F; --green:#12A150;
-      --shadow:0 1px 2px rgba(17,17,26,0.05);
+      --bg:#0A0A0C; --sidebar:#101013; --card:#161619; --card-2:#1C1C20;
+      --border:#26262B; --border-2:#333338;
+      --text:#F4F4F5; --text-2:#95959D; --text-3:#5E5E66;
+      --accent:#F6821F; --accent-weak:rgba(246,130,31,0.14); --accent-strong:#FF9A44;
+      --violet:#7C7AFF; --red:#F2554E; --orange:#F6821F; --green:#2FD673;
+      --shadow:0 1px 2px rgba(0,0,0,0.4);
     }
     *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
     body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased;}
@@ -21,10 +21,10 @@
     .layout{display:flex;height:100vh;}
 
     /* ── SIDEBAR ── */
-    .sidebar{width:256px;background:var(--sidebar);border-right:1px solid var(--border);
+    .sidebar{width:264px;background:var(--sidebar);border-right:1px solid var(--border);
       display:flex;flex-direction:column;flex-shrink:0;padding:14px 10px;z-index:100;}
     .brand{display:flex;align-items:center;gap:9px;padding:6px 8px 16px;}
-    .brand img{width:28px;height:28px;border-radius:7px;}
+    .brand img{width:26px;height:26px;border-radius:6px;background:#fff;padding:3px;}
     .brand-name{font-size:15px;font-weight:600;letter-spacing:-0.2px;}
     .brand-tag{font-size:9px;font-weight:700;color:var(--accent);background:var(--accent-weak);
       border-radius:5px;padding:3px 7px;text-transform:uppercase;letter-spacing:0.04em;margin-left:auto;}
@@ -40,20 +40,31 @@
     .house-link:hover{background:var(--card-2);color:var(--text);}
     .house-link.active{background:var(--accent-weak);color:var(--accent-strong);font-weight:600;box-shadow:inset 2px 0 0 var(--accent);}
     .house-link i{font-size:17px;color:var(--text-3);width:20px;text-align:center;}
-    .house-link:hover i{color:var(--text-2);}
+    .house-link:hover i{color:var(--text);}
     .house-link.active i{color:var(--accent);}
     .side-empty{font-size:12px;color:var(--text-3);padding:8px 12px;line-height:1.5;}
     .sidebar-spacer{flex:1;}
     .side-scroll{flex:1;overflow-y:auto;min-height:0;margin:0 -6px;padding:0 6px;}
     .side-scroll::-webkit-scrollbar{width:6px;}
-    .side-scroll::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.14);border-radius:99px;}
+    .side-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:99px;}
+
+    /* per-house accordion sub-nav */
+    .house-block{margin-bottom:2px;}
+    .sub-nav{margin:2px 0 8px 14px;padding-left:12px;border-left:1px solid var(--border);}
+    .sub-link{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:6px;
+      font-size:12.5px;font-weight:500;color:var(--text-2);cursor:pointer;margin-bottom:1px;transition:background 0.12s,color 0.12s;}
+    .sub-link:hover{background:var(--card-2);color:var(--text);}
+    .sub-link.active{background:var(--accent-weak);color:var(--accent-strong);font-weight:600;}
+    .sub-link i{font-size:15px;color:var(--text-3);width:16px;text-align:center;}
+    .sub-link:hover i, .sub-link.active i{color:var(--accent);}
+
     .owner-box{display:flex;align-items:center;gap:10px;padding:12px 8px 4px;border-top:1px solid var(--border);}
     .owner-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;
       display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
     .owner-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
     .signout{margin-left:auto;color:var(--red);width:34px;height:34px;border-radius:7px;
       display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
-    .signout:hover{background:rgba(216,58,52,0.1);}
+    .signout:hover{background:rgba(242,85,78,0.12);}
 
     /* ── MAIN ── */
     .main{flex:1;overflow-y:auto;padding:30px 38px;}
@@ -65,10 +76,10 @@
     .house-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
     .house-card{background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);
       padding:20px;cursor:pointer;transition:border-color 0.15s,box-shadow 0.15s;display:block;}
-    .house-card:hover{border-color:var(--accent);box-shadow:0 2px 8px rgba(246,130,31,0.12);}
+    .house-card:hover{border-color:var(--accent);box-shadow:0 2px 14px rgba(246,130,31,0.16);}
     .hc-top{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
-    .hc-icon{width:42px;height:42px;border-radius:9px;background:var(--accent-weak);display:flex;
-      align-items:center;justify-content:center;font-size:21px;color:var(--accent);flex-shrink:0;}
+    .hc-icon{width:42px;height:42px;border-radius:9px;background:var(--card-2);display:flex;
+      align-items:center;justify-content:center;font-size:21px;color:var(--text);flex-shrink:0;}
     .hc-name{font-size:15px;font-weight:600;letter-spacing:-0.1px;line-height:1.2;}
     .hc-addr{font-size:12px;color:var(--text-2);margin-top:3px;}
     .hc-stats{display:flex;gap:8px;}
@@ -86,25 +97,26 @@
     .flex{display:flex;align-items:center;gap:12px;}
     .muted{font-size:12px;color:var(--text-2);}
     .badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:99px;}
-    .b-blue{background:rgba(94,92,230,0.12);color:#4f4dc4;}
+    .b-blue{background:rgba(124,122,255,0.16);color:#A5A3FF;}
     .b-orange{background:var(--accent-weak);color:var(--accent-strong);}
-    .b-green{background:rgba(18,161,80,0.12);color:var(--green);}
-    .b-red{background:rgba(216,58,52,0.12);color:var(--red);}
+    .b-green{background:rgba(47,214,115,0.14);color:var(--green);}
+    .b-red{background:rgba(242,85,78,0.14);color:var(--red);}
     .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;font-family:inherit;transition:background 0.14s,border-color 0.14s;}
     .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
     .btn-primary:hover{background:var(--accent-strong);border-color:var(--accent-strong);}
     .btn-ghost{background:var(--card);color:var(--text);border-color:var(--border-2);}
     .btn-ghost:hover{background:var(--card-2);}
-    .btn-danger{background:#fff;color:var(--red);border-color:var(--border-2);}
-    .btn-danger:hover{background:rgba(216,58,52,0.08);border-color:var(--red);}
+    .btn-danger{background:var(--card);color:var(--red);border-color:var(--border-2);}
+    .btn-danger:hover{background:rgba(242,85,78,0.1);border-color:var(--red);}
     .btn-sm{padding:5px 11px;font-size:12px;}
-    .inp{background:var(--card);border:1px solid var(--border-2);border-radius:6px;padding:9px 13px;color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color 0.14s,box-shadow 0.14s;}
+    .btn:disabled{opacity:0.45;cursor:not-allowed;}
+    .inp{background:var(--card-2);border:1px solid var(--border-2);border-radius:6px;padding:9px 13px;color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color 0.14s,box-shadow 0.14s;}
     .inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-weak);}
     .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
     .sec-title{font-size:11.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;}
-    .toggle{width:44px;height:26px;border-radius:99px;background:#D6D6DB;position:relative;flex-shrink:0;cursor:pointer;transition:background 0.2s;}
+    .toggle{width:44px;height:26px;border-radius:99px;background:var(--border-2);position:relative;flex-shrink:0;cursor:pointer;transition:background 0.2s;}
     .toggle.on{background:var(--accent);}
-    .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.2);transition:transform .2s;}
+    .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.3);transition:transform .2s;}
     .toggle.on::after{transform:translateX(18px);}
     .avatar-s{width:34px;height:34px;border-radius:50%;background:var(--card-2);border:1px solid var(--border);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;}
     .ov-card{background:var(--card);border:1px solid var(--border);border-radius:9px;box-shadow:var(--shadow);padding:18px;}
@@ -147,38 +159,35 @@
       padding:14px;margin-bottom:8px;max-width:420px;cursor:pointer;}
     .opt.on{border-color:var(--accent);background:var(--accent-weak);}
 
-    /* section hub cards — fixed column counts (1/2/4) so 8 cards always fill full rows, never a dangling remainder */
-    .sec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;}
-    @media(min-width:1000px){ .sec-grid{grid-template-columns:repeat(4,1fr);} }
-    @media(max-width:640px){ .sec-grid{grid-template-columns:1fr;} }
-    .sec-card{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);
-      padding:28px;display:block;transition:border-color 0.15s,box-shadow 0.15s;min-height:150px;}
-    .sec-card:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(246,130,31,0.14);}
-    .sec-card-top{display:flex;align-items:center;gap:16px;margin-bottom:16px;}
-    .sec-card-icon{width:50px;height:50px;border-radius:12px;background:var(--accent-weak);color:var(--accent);
-      display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
-    .sec-card-title{font-size:18px;font-weight:600;}
-    .sec-card-sub{font-size:13px;color:var(--text-2);margin-top:3px;}
-    .sec-card-arrow{margin-left:auto;color:var(--text-3);font-size:20px;}
-
     /* section sub-page header */
     .back-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);text-decoration:none;margin-bottom:14px;}
     .back-link:hover{color:var(--text);}
     .sub-title{font-size:22px;font-weight:600;letter-spacing:-0.3px;margin-bottom:20px;}
-    .tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:10px;
-      padding:5px;overflow-x:auto;}
-    .tab{padding:9px 16px;border-radius:7px;font-size:13px;font-weight:600;color:var(--text-2);cursor:pointer;
-      white-space:nowrap;border:none;background:none;font-family:inherit;text-decoration:none;display:inline-block;}
-    .tab.active{background:var(--accent-weak);color:var(--accent-strong);}
-    .tab:hover:not(.active){background:var(--card-2);}
+
+    /* ── MODAL ── */
+    .hh-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(3px);
+      z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
+    .hh-modal-backdrop.open{display:flex;}
+    .hh-modal{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.5);
+      width:100%;max-width:420px;overflow:hidden;}
+    .hh-modal-head{padding:20px 22px 14px;border-bottom:1px solid var(--border);}
+    .hh-modal-title{font-size:16px;font-weight:700;color:var(--text);}
+    .hh-modal-sub{font-size:13px;color:var(--text-2);margin-top:4px;}
+    .hh-modal-body{padding:18px 22px;}
+    .hh-modal-body label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px;}
+    .hh-modal-body .field{margin-bottom:14px;}
+    .hh-modal-body .field:last-child{margin-bottom:0;}
+    .hh-modal-body .inp{width:100%;box-sizing:border-box;}
+    .hh-modal-foot{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:10px;}
+    .hh-modal-err{color:var(--red);font-size:12.5px;margin-top:8px;display:none;}
 
     /* ── MOBILE ── */
     .hamburger{display:none;width:40px;height:40px;border-radius:7px;background:var(--card);
-      border:1px solid var(--border);color:var(--text);align-items:center;justify-content:center;
+      border:1px solid var(--border);color:var(--text-2);align-items:center;justify-content:center;
       font-size:20px;cursor:pointer;margin-bottom:20px;}
-    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:90;}
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:90;}
     @media(max-width:768px){
-      .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform 0.3s;box-shadow:2px 0 16px rgba(0,0,0,0.12);}
+      .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform 0.3s;box-shadow:2px 0 16px rgba(0,0,0,0.4);}
       .sidebar.open{transform:translateX(0);}
       .overlay.open{display:block;}
       .hamburger{display:flex;}
@@ -199,44 +208,58 @@
         <span class="brand-tag">Owner</span>
       </div>
 
-      <button class="add-btn" onclick="addHouse()"><i class="ti ti-plus"></i> Adaugă casă</button>
+      <button class="add-btn" onclick="addHouse()"><i class="ti ti-plus"></i> Add house</button>
 
       <div class="side-scroll">
-        <div class="side-label">Casele mele</div>
+        <div class="side-label">My houses</div>
         {% if houses %}
-          {% for h in houses %}
-          <a href="/owner/house/{{ h.id }}" class="house-link {% if active_house == h.id %}active{% endif %}">
-            <i class="ti ti-home"></i> {{ h.name }}
-          </a>
+          {% set p = request.path %}
+          {% set active_h = houses | selectattr('id', 'equalto', active_house) | list %}
+          {% set other_h  = houses | rejectattr('id', 'equalto', active_house) | list %}
+          {% for h in active_h + other_h %}
+          <div class="house-block">
+            <a href="/owner/house/{{ h.id }}" class="house-link {% if active_house == h.id %}active{% endif %}">
+              <i class="ti ti-home"></i> {{ h.name }}
+            </a>
+            {% if active_house == h.id %}
+            <div class="sub-nav">
+              <a href="/owner/house/{{ h.id }}/tenants" class="sub-link {% if p.endswith('/tenants') %}active{% endif %}"><i class="ti ti-users"></i> Tenants</a>
+              <a href="/owner/house/{{ h.id }}/complaints" class="sub-link {% if p.endswith('/complaints') %}active{% endif %}"><i class="ti ti-message-report"></i> Complaints</a>
+              <a href="/owner/house/{{ h.id }}/tasks" class="sub-link {% if p.endswith('/tasks') %}active{% endif %}"><i class="ti ti-checklist"></i> Tasks</a>
+              <a href="/owner/house/{{ h.id }}/photos" class="sub-link {% if p.endswith('/photos') %}active{% endif %}"><i class="ti ti-camera"></i> Photos</a>
+              <a href="/owner/house/{{ h.id }}/rules" class="sub-link {% if p.endswith('/rules') %}active{% endif %}"><i class="ti ti-clipboard-list"></i> House rules</a>
+              <a href="/owner/house/{{ h.id }}/zones" class="sub-link {% if p.endswith('/zones') %}active{% endif %}"><i class="ti ti-map-pin"></i> Cleaning zones</a>
+              <a href="/owner/house/{{ h.id }}/bills" class="sub-link {% if p.endswith('/bills') %}active{% endif %}"><i class="ti ti-receipt"></i> Bills</a>
+              <a href="/owner/house/{{ h.id }}/rents" class="sub-link {% if p.endswith('/rents') %}active{% endif %}"><i class="ti ti-cash"></i> Rent &amp; payments</a>
+              <a href="/owner/house/{{ h.id }}/rooms" class="sub-link {% if p.endswith('/rooms') %}active{% endif %}"><i class="ti ti-door"></i> Rooms</a>
+              <a href="/owner/house/{{ h.id }}/contracts" class="sub-link {% if p.endswith('/contracts') %}active{% endif %}"><i class="ti ti-file-text"></i> Contracts</a>
+              <a href="/owner/house/{{ h.id }}/settings" class="sub-link {% if p.endswith('/settings') and '/house/' in p %}active{% endif %}"><i class="ti ti-settings"></i> House settings</a>
+            </div>
+            {% endif %}
+          </div>
           {% endfor %}
         {% else %}
-          <div class="side-empty">Nicio casă încă. Apasă „Adaugă casă" ca să începi.</div>
+          <div class="side-empty">No houses yet. Click "Add house" to get started.</div>
         {% endif %}
 
-        <div class="side-label">Consolă</div>
-        <a href="/owner" class="house-link {% if active_page == 'home' %}active{% endif %}"><i class="ti ti-layout-dashboard"></i> Acasă</a>
-        <a class="house-link" onclick="soon()"><i class="ti ti-sparkles" style="color:var(--text-2);"></i> Asistent AI
-          <span style="margin-left:auto;font-size:9px;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:1px 5px;">NEW</span></a>
+        <div class="side-label">Console</div>
+        <a href="/owner" class="house-link {% if active_page == 'home' %}active{% endif %}"><i class="ti ti-layout-dashboard"></i> Home</a>
+        <a href="/owner/announcements" class="house-link {% if active_page == 'announcements' %}active{% endif %}"><i class="ti ti-speakerphone"></i> Announcements</a>
 
-        <div class="side-label">Administrare</div>
-        <a href="/owner/rents" class="house-link {% if active_page == 'rents' %}active{% endif %}"><i class="ti ti-cash"></i> Chirii &amp; plăți</a>
-        <a href="/owner/rooms" class="house-link {% if active_page == 'rooms' %}active{% endif %}"><i class="ti ti-door"></i> Camere &amp; ocupare</a>
-        <a href="/owner/contracts" class="house-link {% if active_page == 'contracts' %}active{% endif %}"><i class="ti ti-file-text"></i> Contracte</a>
-        <a href="/owner/maintenance" class="house-link {% if active_page == 'maintenance' %}active{% endif %}"><i class="ti ti-tool"></i> Mentenanță</a>
-        <a href="/owner/finance" class="house-link {% if active_page == 'finance' %}active{% endif %}"><i class="ti ti-report-money"></i> Financiar</a>
+        <div class="side-label">Administration</div>
+        <a href="/owner/maintenance" class="house-link {% if active_page == 'maintenance' %}active{% endif %}"><i class="ti ti-tool"></i> Maintenance</a>
+        <a href="/owner/finance" class="house-link {% if active_page == 'finance' %}active{% endif %}"><i class="ti ti-report-money"></i> Finance</a>
 
-        <div class="side-label">Monitorizare</div>
-        <a href="/owner/reports" class="house-link {% if active_page == 'reports' %}active{% endif %}"><i class="ti ti-chart-bar"></i> Rapoarte</a>
+        <div class="side-label">Monitoring</div>
+        <a href="/owner/reports" class="house-link {% if active_page == 'reports' %}active{% endif %}"><i class="ti ti-chart-bar"></i> Reports</a>
       </div>
 
-      <a class="house-link" onclick="soon()"><i class="ti ti-credit-card"></i> Abonament</a>
-      <a href="/owner/settings" class="house-link {% if active_page == 'settings' %}active{% endif %}"><i class="ti ti-settings"></i> Setări</a>
-      <a class="house-link" onclick="soon()"><i class="ti ti-help-circle"></i> Ajutor</a>
+      <a href="/owner/settings" class="house-link {% if active_page == 'settings' %}active{% endif %}"><i class="ti ti-settings"></i> Settings</a>
 
       <div class="owner-box">
         <div class="owner-avatar">{{ owner_name[:2].upper() if owner_name else '?' }}</div>
         <div class="owner-name">{{ owner_name or 'Owner' }}</div>
-        <a href="/logout" class="signout" title="Ieși din cont"><i class="ti ti-logout"></i></a>
+        <a href="/logout" class="signout" title="Sign out"><i class="ti ti-logout"></i></a>
       </div>
     </aside>
 
@@ -246,16 +269,68 @@
     </main>
   </div>
 
+  <div class="hh-modal-backdrop" id="addHouseModal" onclick="if(event.target===this)closeModal('addHouseModal')">
+    <div class="hh-modal">
+      <div class="hh-modal-head">
+        <div class="hh-modal-title">Add a new house</div>
+        <div class="hh-modal-sub">Create a new space, separate from your other houses.</div>
+      </div>
+      <div class="hh-modal-body">
+        <div class="field">
+          <label for="addHouseName">House name</label>
+          <input class="inp" id="addHouseName" placeholder="e.g. Main St. 14" maxlength="80">
+        </div>
+        <div class="field">
+          <label for="addHouseAddress">Address (optional)</label>
+          <input class="inp" id="addHouseAddress" placeholder="e.g. Springfield" maxlength="120">
+        </div>
+        <div class="hh-modal-err" id="addHouseErr"></div>
+      </div>
+      <div class="hh-modal-foot">
+        <button class="btn btn-ghost" onclick="closeModal('addHouseModal')">Cancel</button>
+        <button class="btn btn-primary" id="addHouseSubmit" onclick="submitAddHouse()"><i class="ti ti-plus"></i> Create house</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     function toggleSidebar(){
       document.getElementById('sidebar').classList.toggle('open');
       document.getElementById('overlay').classList.toggle('open');
     }
+    function openModal(id){ document.getElementById(id).classList.add('open'); }
+    function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
     function addHouse(){
-      alert('Adaugă casă — funcția vine la pasul următor (nivelul de proprietar deasupra casei).');
+      document.getElementById('addHouseName').value = '';
+      document.getElementById('addHouseAddress').value = '';
+      document.getElementById('addHouseErr').style.display = 'none';
+      openModal('addHouseModal');
+      setTimeout(() => document.getElementById('addHouseName').focus(), 50);
     }
-    function soon(){
-      alert('Vizual — funcția se conectează la pasul următor.');
+
+    async function submitAddHouse(){
+      const errEl = document.getElementById('addHouseErr');
+      const name = document.getElementById('addHouseName').value.trim();
+      const address = document.getElementById('addHouseAddress').value.trim();
+      if(!name){
+        errEl.textContent = 'Enter a name for the house.';
+        errEl.style.display = 'block';
+        return;
+      }
+      const btn = document.getElementById('addHouseSubmit');
+      btn.disabled = true;
+      const r = await fetch('/owner/house/add', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ name, address })
+      });
+      const d = await r.json();
+      btn.disabled = false;
+      if(d.ok){ window.location.href = '/owner/house/' + d.house_id; }
+      else{
+        errEl.textContent = 'Error: ' + (d.error || 'could not create house');
+        errEl.style.display = 'block';
+      }
     }
   </script>
   {% block scripts %}{% endblock %}

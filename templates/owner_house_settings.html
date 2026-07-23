@@ -1,25 +1,43 @@
 {% extends "owner_base.html" %}
 {% import "_owner_house_macros.html" as hm %}
-{% block title %}Owner Console — {{ house.name }} — Setări{% endblock %}
+{% block title %}Owner Console — {{ house.name }} — Settings{% endblock %}
 
 {% block content %}
-{{ hm.house_subheader(house, house.id, 'settings', 'Setări casă') }}
+{{ hm.house_subheader(house, house.id, 'settings', 'House settings') }}
 
-<div class="sec-head"><span class="sec-title">Ziua curățeniei</span></div>
+<div class="sec-head"><span class="sec-title">Cleaning day</span></div>
 <div class="day-pick" style="margin-bottom:24px;" id="dayPick">
-  {% for d in ['L','Ma','Mi','J','V','S','D'] %}<div class="day {% if loop.index0==house.cleaning_day %}on{% endif %}" data-day="{{ loop.index0 }}" onclick="pickDay(this)">{{ d }}</div>{% endfor %}
+  {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="day {% if loop.index0==house.cleaning_day %}on{% endif %}" data-day="{{ loop.index0 }}" onclick="pickDay(this)">{{ d }}</div>{% endfor %}
 </div>
 
-<div class="sec-head"><span class="sec-title">Frecvență gunoi</span></div>
-<div class="opt {% if house.trash_freq=='daily' %}on{% endif %}" data-freq="daily" onclick="pickFreq(this)"><i class="ti ti-refresh"></i><div style="flex:1;"><div style="font-weight:600;">Zilnic</div><div class="muted">Rotație în fiecare zi</div></div>{% if house.trash_freq=='daily' %}<i class="ti ti-circle-check" style="color:var(--accent);"></i>{% endif %}</div>
-<div class="opt {% if house.trash_freq=='weekly' %}on{% endif %}" data-freq="weekly" onclick="pickFreq(this)"><i class="ti ti-calendar"></i><div style="flex:1;"><div style="font-weight:600;">Săptămânal</div><div class="muted">O dată pe săptămână</div></div>{% if house.trash_freq=='weekly' %}<i class="ti ti-circle-check" style="color:var(--accent);"></i>{% endif %}</div>
+<div class="sec-head"><span class="sec-title">Trash frequency</span></div>
+<div class="opt {% if house.trash_freq=='daily' %}on{% endif %}" data-freq="daily" onclick="pickFreq(this)"><i class="ti ti-refresh"></i><div style="flex:1;"><div style="font-weight:600;">Daily</div><div class="muted">Rotation every day</div></div>{% if house.trash_freq=='daily' %}<i class="ti ti-circle-check" style="color:var(--text);"></i>{% endif %}</div>
+<div class="opt {% if house.trash_freq=='weekly' %}on{% endif %}" data-freq="weekly" onclick="pickFreq(this)"><i class="ti ti-calendar"></i><div style="flex:1;"><div style="font-weight:600;">Weekly</div><div class="muted">Once a week</div></div>{% if house.trash_freq=='weekly' %}<i class="ti ti-circle-check" style="color:var(--text);"></i>{% endif %}</div>
 
-<div class="opt {% if house.photo_required %}on{% endif %}" id="photoReqRow" style="margin-top:16px;" onclick="togglePhotoReq()"><i class="ti ti-camera"></i><div style="flex:1;"><div style="font-weight:600;">Poză obligatorie</div><div class="muted">Chiriașii trebuie să urce dovadă</div></div><div class="toggle {% if house.photo_required %}on{% endif %}" id="photoReqToggle"></div></div>
+<div class="opt {% if house.photo_required %}on{% endif %}" id="photoReqRow" style="margin-top:16px;" onclick="togglePhotoReq()"><i class="ti ti-camera"></i><div style="flex:1;"><div style="font-weight:600;">Photo required</div><div class="muted">Tenants must upload proof</div></div><div class="toggle {% if house.photo_required %}on{% endif %}" id="photoReqToggle"></div></div>
 
-<button class="btn btn-primary" style="margin-top:20px;" onclick="saveSettings()"><i class="ti ti-device-floppy"></i> Salvează setările</button>
+<button class="btn btn-primary" style="margin-top:20px;" onclick="saveSettings()"><i class="ti ti-device-floppy"></i> Save settings</button>
 
-<div class="sec-head" style="margin-top:28px;"><span class="sec-title" style="color:var(--red);">Zonă periculoasă</span></div>
-<div class="flex"><button class="btn btn-danger" onclick="applyPenalties()"><i class="ti ti-bolt"></i> Aplică −20 XP celor restanți</button></div>
+<div class="sec-head" style="margin-top:28px;"><span class="sec-title" style="color:var(--red);">Danger zone</span></div>
+<div class="flex" style="gap:10px;">
+  <button class="btn btn-danger" onclick="applyPenalties()"><i class="ti ti-bolt"></i> Apply −20 XP to late tenants</button>
+  <button class="btn btn-danger" onclick="openModal('deleteHouseModal')"><i class="ti ti-trash"></i> Delete house</button>
+</div>
+
+<div class="hh-modal-backdrop" id="deleteHouseModal" onclick="if(event.target===this)closeModal('deleteHouseModal')">
+  <div class="hh-modal">
+    <div class="hh-modal-head">
+      <div class="hh-modal-title" style="color:var(--red);">Delete "{{ house.name }}"?</div>
+      <div class="hh-modal-sub">This action is irreversible. All tenants, tasks, bills, rules, zones and photos for this house will be permanently deleted.</div>
+    </div>
+    <div class="hh-modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('deleteHouseModal')">Cancel</button>
+      <button class="btn btn-danger" id="deleteHouseSubmit" onclick="submitDeleteHouse()" style="background:var(--red);color:#fff;border-color:var(--red);">
+        <i class="ti ti-trash"></i> Yes, delete permanently
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -43,21 +61,30 @@
     document.getElementById('photoReqRow').classList.toggle('on', _photoRequired);
     document.getElementById('photoReqToggle').classList.toggle('on', _photoRequired);
   }
+  const HID = {{ house.id }};
   async function saveSettings(){
     const fd = new FormData();
     fd.append('cleaning_day', _selectedDay);
     fd.append('trash_freq', _selectedFreq);
     fd.append('photo_required', _photoRequired ? 'yes' : 'no');
     fd.append('split_type', 'zones');
-    const r = await fetch('/owner/house/update', { method:'POST', body: fd });
+    const r = await fetch('/owner/house/' + HID + '/update', { method:'POST', body: fd });
     const d = await r.json();
-    if(d.ok) alert('Setări salvate.'); else alert('Eroare la salvare.');
+    if(d.ok) alert('Settings saved.'); else alert('Error saving settings.');
   }
   async function applyPenalties(){
-    if(!confirm('Aplici -20 XP tuturor task-urilor restante?')) return;
-    const r = await fetch('/owner/apply-penalties', { method:'POST' });
+    if(!confirm('Apply -20 XP to all tenants with overdue tasks?')) return;
+    const r = await fetch('/owner/house/' + HID + '/apply-penalties', { method:'POST' });
     const d = await r.json();
-    if(d.ok) alert(d.penalized + ' task-uri penalizate.'); else alert('Eroare.');
+    if(d.ok) alert(d.penalized + ' task(s) penalized.'); else alert('Error.');
+  }
+  async function submitDeleteHouse(){
+    const btn = document.getElementById('deleteHouseSubmit');
+    btn.disabled = true;
+    const r = await fetch('/owner/house/' + HID + '/delete', { method:'POST' });
+    const d = await r.json();
+    if(d.ok){ window.location.href = d.redirect; }
+    else{ btn.disabled = false; alert('Error: ' + (d.error || 'could not delete house')); }
   }
 </script>
 {% endblock %}

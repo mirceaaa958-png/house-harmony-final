@@ -22,7 +22,7 @@
 .msg-row.mine { flex-direction:row-reverse; }
 .msg-avatar {
   width:28px; height:28px; border-radius:50%;
-  background:#E5E5EA; color:#636366;
+  background:#E5E5EA; color:#000000;
   font-size:10px; font-weight:700;
   display:flex; align-items:center; justify-content:center;
   flex-shrink:0; margin-bottom:2px;
@@ -39,7 +39,7 @@
   width:fit-content; max-width:100%;
 }
 .msg-bubble.theirs {
-  background:#E9E9EB; color:#1C1C1E;
+  background:#E9E9EB; color:#000000;
   border-bottom-left-radius:5px;
 }
 .msg-bubble.mine {
@@ -47,13 +47,13 @@
   border-bottom-right-radius:5px;
 }
 .msg-meta {
-  font-size:10px; color:#C7C7CC; margin-top:2px; padding:0 4px;
+  font-size:10px; color:#000000; margin-top:2px; padding:0 4px;
   display:flex; gap:6px; align-items:center;
 }
 .msg-row.mine .msg-meta { justify-content:flex-end; }
 .date-sep {
   text-align:center; font-size:11px; font-weight:600;
-  color:#C7C7CC; margin:10px 0 6px; letter-spacing:0.03em;
+  color:#000000; margin:10px 0 6px; letter-spacing:0.03em;
 }
 .chat-input-bar {
   display:flex; align-items:center; gap:8px;
@@ -64,7 +64,7 @@
 .chat-input {
   flex:1; border:1.5px solid #E5E5EA; border-radius:22px;
   padding:9px 16px; font-size:15px; font-family:inherit;
-  outline:none; background:#FAFAFA; color:#1C1C1E;
+  outline:none; background:#FAFAFA; color:#000000;
   resize:none; max-height:100px; line-height:1.4;
   transition:border-color 0.15s;
 }
@@ -81,7 +81,7 @@
 .empty-chat {
   flex:1; display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:10px;
-  color:#C7C7CC; text-align:center; padding:32px;
+  color:#000000; text-align:center; padding:32px;
 }
 {% endblock %}
 
@@ -91,8 +91,8 @@
 
     <!-- Header -->
     <div class="chat-header">
-      <div style="font-size:13px;color:#8E8E93;font-weight:500;">{{ t.msg_subtitle }}</div>
-      <div style="font-size:20px;font-weight:700;color:#1C1C1E;letter-spacing:-0.3px;">{{ nav_house_name }}</div>
+      <div style="font-size:13px;color:#000000;font-weight:500;">{{ t.msg_subtitle }}</div>
+      <div style="font-size:20px;font-weight:700;color:#000000;letter-spacing:-0.3px;">{{ nav_house_name }}</div>
     </div>
 
     <!-- Messages -->
@@ -100,8 +100,8 @@
       {% if not msgs %}
       <div class="empty-chat">
         <i class="ti ti-message-circle-2" style="font-size:48px;color:#E5E5EA;"></i>
-        <div style="font-size:15px;font-weight:600;color:#8E8E93;">{{ t.msg_empty_title }}</div>
-        <div style="font-size:13px;color:#C7C7CC;">{{ t.msg_empty_sub }}</div>
+        <div style="font-size:15px;font-weight:600;color:#000000;">{{ t.msg_empty_title }}</div>
+        <div style="font-size:13px;color:#000000;">{{ t.msg_empty_sub }}</div>
       </div>
       {% endif %}
 
@@ -116,11 +116,11 @@
         {% set is_mine = msg.sender_id == me.id %}
         <div class="msg-row {% if is_mine %}mine{% endif %}" data-id="{{ msg.id }}">
           {% if not is_mine %}
-          <div class="msg-avatar" style="background:#F2F2F7;color:#636366;">{{ msg.sender_name[:2].upper() }}</div>
+          <div class="msg-avatar" style="background:#F2F2F7;color:#000000;">{{ msg.sender_name[:2].upper() }}</div>
           {% endif %}
           <div class="msg-col {% if is_mine %}mine{% else %}theirs{% endif %}">
             {% if not is_mine %}
-            <div style="font-size:11px;font-weight:600;color:#8E8E93;margin-bottom:3px;padding-left:4px;">{{ msg.sender_name.split(' ')[0] }}</div>
+            <div style="font-size:11px;font-weight:600;color:#000000;margin-bottom:3px;padding-left:4px;">{{ msg.sender_name.split(' ')[0] }}</div>
             {% endif %}
             <div class="msg-bubble {% if is_mine %}mine{% else %}theirs{% endif %}">{{ msg.body }}</div>
             <div class="msg-meta">{{ msg.sent_at[11:16] }}</div>
@@ -214,7 +214,7 @@ function appendMsg(msg, mine) {
     row.innerHTML = `
       <div class="msg-avatar">${initials}</div>
       <div class="msg-col theirs">
-        <div style="font-size:11px;font-weight:600;color:#8E8E93;margin-bottom:3px;padding-left:4px;">${escHtml(firstName)}</div>
+        <div style="font-size:11px;font-weight:600;color:#000000;margin-bottom:3px;padding-left:4px;">${escHtml(firstName)}</div>
         <div class="msg-bubble theirs">${escHtml(msg.body)}</div>
         <div class="msg-meta">${time}</div>
       </div>`;

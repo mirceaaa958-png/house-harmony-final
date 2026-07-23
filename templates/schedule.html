@@ -1,22 +1,22 @@
-﻿app{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}House Harmony — Schedule{% endblock %}
 
 {% block extra_style %}
 .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
-.week-nav button{background:#F2F2F7;border:none;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;color:#1C1C1E;cursor:pointer;}
+.week-nav button{background:#F2F2F7;border:none;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;color:#000000;cursor:pointer;}
 .week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:20px;}
 .day-col{display:flex;flex-direction:column;align-items:center;gap:6px;}
-.day-name{font-size:11px;font-weight:600;color:#8E8E93;text-transform:uppercase;}
-.day-num{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#1C1C1E;cursor:pointer;}
+.day-name{font-size:11px;font-weight:600;color:#000000;text-transform:uppercase;}
+.day-num{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#000000;cursor:pointer;}
 .day-num.today{background:#1C1C1E;color:white;}
 .day-num.has-task::after{content:'';display:block;width:5px;height:5px;border-radius:50%;background:#34C759;position:absolute;bottom:-8px;}
 .day-num{position:relative;}
 .schedule-item{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:0.5px solid #F2F2F7;}
 .schedule-item:last-child{border-bottom:none;}
 .schedule-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:5px;}
-.schedule-date{font-size:12px;font-weight:600;color:#8E8E93;min-width:44px;}
-.schedule-name{font-size:14px;font-weight:600;color:#1C1C1E;}
-.schedule-task{font-size:12px;color:#8E8E93;margin-top:2px;}
+.schedule-date{font-size:12px;font-weight:600;color:#000000;min-width:44px;}
+.schedule-name{font-size:14px;font-weight:600;color:#000000;}
+.schedule-task{font-size:12px;color:#000000;margin-top:2px;}
 .me-indicator{font-size:10px;font-weight:700;background:#1C1C1E;color:white;padding:2px 7px;border-radius:99px;margin-left:6px;}
 {% endblock %}
 
@@ -28,17 +28,17 @@
     <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 0 20px;">
       <div>
         
-        <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.lbl_week }} {{ week_num }}</div>
-        <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ t.sched_title }}</div>
+        <div style="font-size:13px;color:#000000;font-weight:500;margin-bottom:3px;">{{ t.lbl_week }} {{ week_num }}</div>
+        <div style="font-size:26px;font-weight:700;color:#000000;letter-spacing:-0.5px;">{{ t.sched_title }}</div>
       </div>
     </div>
 
     <!-- WEEK CALENDAR -->
     <div class="card" style="padding:18px;margin-bottom:14px;">
       <div class="week-nav">
-        <button onclick="showToast('Previous week')"><i class="ti ti-chevron-left"></i></button>
-        <span style="font-size:14px;font-weight:600;color:#1C1C1E;" id="weekLabel"></span>
-        <button onclick="showToast('Next week')"><i class="ti ti-chevron-right"></i></button>
+        <button onclick="changeWeek(-1)" aria-label="Previous week"><i class="ti ti-chevron-left"></i></button>
+        <span style="font-size:14px;font-weight:600;color:#000000;" id="weekLabel"></span>
+        <button onclick="changeWeek(1)" aria-label="Next week"><i class="ti ti-chevron-right"></i></button>
       </div>
       <div class="week-days" id="weekDays"></div>
     </div>
@@ -71,7 +71,7 @@
     <div style="margin-bottom:14px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 4px;">
         <div class="section-label">{{ t.sched_cleaning_section }} {{ week_num }}</div>
-        <div style="font-size:12px;color:#8E8E93;">{{ t.lbl_due }}: {{ deadline }}</div>
+        <div style="font-size:12px;color:#000000;">{{ t.lbl_due }}: {{ deadline }}</div>
       </div>
       <div class="card" style="padding:6px 20px;">
         {% for a in assignments %}
@@ -79,7 +79,7 @@
           <div class="schedule-dot" style="background:{% if a.tenant.id == me.id %}#34C759{% else %}#E5E5EA{% endif %};"></div>
           <div style="flex:1;">
             <div style="display:flex;align-items:center;">
-              <div class="avatar" style="width:28px;height:28px;background:#F2F2F7;color:#636366;font-size:11px;margin-right:8px;">{{ a.tenant.name[:2].upper() }}</div>
+              <div class="avatar" style="width:28px;height:28px;background:#F2F2F7;color:#000000;font-size:11px;margin-right:8px;">{{ a.tenant.name[:2].upper() }}</div>
               <div class="schedule-name">{{ a.tenant.name }}</div>
               {% if a.tenant.id == me.id %}
               <span class="me-indicator">{{ t.lbl_you }}</span>
@@ -108,8 +108,8 @@
             <i class="ti ti-trash" style="font-size:18px;color:#E65100;"></i>
           </div>
           <div>
-            <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.sched_trash_duty }}</div>
-            <div style="font-size:12px;color:#8E8E93;">{{ upcoming_trash[0].tenant.name if upcoming_trash else '—' }} {{ t.sched_starts_next }}</div>
+            <div style="font-size:14px;font-weight:600;color:#000000;">{{ t.sched_trash_duty }}</div>
+            <div style="font-size:12px;color:#000000;">{{ upcoming_trash[0].tenant.name if upcoming_trash else '—' }} {{ t.sched_starts_next }}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
@@ -117,8 +117,8 @@
             <i class="ti ti-sparkles" style="font-size:18px;color:#1B5E20;"></i>
           </div>
           <div>
-            <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.sched_cleaning_assignments }}</div>
-            <div style="font-size:12px;color:#8E8E93;">{{ t.sched_rotate_auto }} {{ week_num + 1 }}</div>
+            <div style="font-size:14px;font-weight:600;color:#000000;">{{ t.sched_cleaning_assignments }}</div>
+            <div style="font-size:12px;color:#000000;">{{ t.sched_rotate_auto }} {{ week_num + 1 }}</div>
           </div>
         </div>
       </div>
@@ -126,21 +126,21 @@
 
     <!-- XP INFO -->
     <div class="card" style="padding:16px 20px;margin-bottom:14px;background:#F9F9F9;">
-      <div style="font-size:12px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">{{ t.sched_xp_scoring }}</div>
+      <div style="font-size:12px;font-weight:700;color:#000000;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px;">{{ t.sched_xp_scoring }}</div>
       <div style="display:flex;flex-direction:column;gap:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <i class="ti ti-arrow-up" style="font-size:16px;color:#34C759;"></i>
-          <span style="font-size:13px;color:#1C1C1E;">{{ t.sched_xp_complete }}</span>
+          <span style="font-size:13px;color:#000000;">{{ t.sched_xp_complete }}</span>
           <span style="margin-left:auto;font-size:14px;font-weight:700;color:#34C759;">+10 XP</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <i class="ti ti-arrow-down" style="font-size:16px;color:#FF3B30;"></i>
-          <span style="font-size:13px;color:#1C1C1E;">{{ t.sched_xp_miss }}</span>
+          <span style="font-size:13px;color:#000000;">{{ t.sched_xp_miss }}</span>
           <span style="margin-left:auto;font-size:14px;font-weight:700;color:#FF3B30;">−20 XP</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <i class="ti ti-message-report" style="font-size:16px;color:#FF9500;"></i>
-          <span style="font-size:13px;color:#1C1C1E;">{{ t.sched_xp_complaint }}</span>
+          <span style="font-size:13px;color:#000000;">{{ t.sched_xp_complaint }}</span>
           <span style="margin-left:auto;font-size:14px;font-weight:700;color:#FF9500;">−5 XP</span>
         </div>
       </div>
@@ -153,25 +153,42 @@
 {% block scripts %}
 <script>
 const DAYS = {{ t.sched_days | tojson }};
-// Ancoram pe data serverului (ora casei), nu pe ceasul local al browser-ului —
-// evita decalaje de o zi cand telefonul e in alt fus orar decat casa.
+// Anchor on the server's date (house timezone), not the browser clock —
+// avoids one-day drift when the phone is in a different timezone than the house.
 const today = new Date('{{ today_iso }}T12:00:00');
-const weekStart = new Date(today);
-weekStart.setDate(today.getDate() - today.getDay() + 1);
 
-document.getElementById('weekLabel').textContent =
-  weekStart.toLocaleDateString('en-GB',{day:'numeric',month:'long'}) + ' – ' +
-  new Date(weekStart.getTime()+6*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+// Monday of the current week
+const baseMonday = new Date(today);
+baseMonday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
 
-const weekDays = document.getElementById('weekDays');
-for(let i=0;i<7;i++){
-  const d = new Date(weekStart.getTime()+i*86400000);
-  const isToday = d.toDateString()===today.toDateString();
-  weekDays.innerHTML += `
-    <div class="day-col">
-      <div class="day-name">${DAYS[(d.getDay())]}</div>
-      <div class="day-num ${isToday?'today':''}">${d.getDate()}</div>
-    </div>`;
+let weekOffset = 0;   // 0 = this week, -1 = last week, +1 = next week …
+
+function renderWeek() {
+  const monday = new Date(baseMonday.getTime() + weekOffset * 7 * 86400000);
+  const sunday = new Date(monday.getTime() + 6 * 86400000);
+
+  document.getElementById('weekLabel').textContent =
+    monday.toLocaleDateString('en-GB', {day:'numeric', month:'long'}) + ' – ' +
+    sunday.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+
+  const weekDays = document.getElementById('weekDays');
+  weekDays.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday.getTime() + i * 86400000);
+    const isToday = d.toDateString() === today.toDateString();
+    weekDays.innerHTML += `
+      <div class="day-col">
+        <div class="day-name">${DAYS[d.getDay()]}</div>
+        <div class="day-num ${isToday ? 'today' : ''}">${d.getDate()}</div>
+      </div>`;
+  }
 }
+
+function changeWeek(delta) {
+  weekOffset += delta;
+  renderWeek();
+}
+
+renderWeek();
 </script>
 {% endblock %}

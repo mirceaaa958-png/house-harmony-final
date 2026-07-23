@@ -1,0 +1,145 @@
+{% extends "owner_base.html" %}
+{% import "_owner_house_macros.html" as hm %}
+{% block title %}Owner Console — {{ house.name }} — Rooms{% endblock %}
+
+{% block extra_css %}
+<style>
+  .room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .room-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow);}
+  .slot{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;background:var(--card-2);margin-top:8px;}
+  .slot.free{border:1.5px dashed var(--border-2);background:none;color:var(--text-3);cursor:pointer;}
+  .slot.free:hover{border-color:var(--accent);color:var(--accent);}
+  .cap-btn{width:40px;height:36px;border-radius:8px;border:1.5px solid var(--border-2);background:none;color:var(--text-2);font-weight:700;cursor:pointer;font-family:inherit;}
+  .cap-btn.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hh-head" style="margin-bottom:8px;">
+  {{ hm.house_subheader(house, house.id, 'rooms', 'Rooms & occupancy') }}
+  <button class="btn btn-primary" onclick="openModal('addRoomModal')"><i class="ti ti-plus"></i> Add room</button>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:26px;">
+  <div class="ov-card"><i class="ti ti-door" style="color:var(--text);font-size:20px;"></i><div class="ov-num">{{ rooms|length }}</div><div class="ov-lbl">Rooms</div></div>
+  <div class="ov-card"><i class="ti ti-users" style="color:var(--text);font-size:20px;"></i><div class="ov-num">{{ rooms|map(attribute='occupants')|map('length')|sum }}/{{ rooms|map(attribute='capacity')|sum }}</div><div class="ov-lbl">Beds occupied</div></div>
+  <div class="ov-card"><i class="ti ti-bed" style="color:var(--text);font-size:20px;"></i><div class="ov-num">{{ (rooms|map(attribute='capacity')|sum) - (rooms|map(attribute='occupants')|map('length')|sum) }}</div><div class="ov-lbl">Free beds</div></div>
+</div>
+
+<div class="room-grid" id="roomGrid">
+  {% for r in rooms %}
+  <div class="room-card" id="room-{{ r.id }}">
+    <div class="flex" style="justify-content:space-between;">
+      <div style="font-weight:700;">{{ r.name }}</div>
+      <div class="flex" style="gap:6px;">
+        <span class="badge {{ 'b-green' if r.occupants|length < r.capacity else 'b-blue' }}">{{ r.occupants|length }}/{{ r.capacity }}</span>
+        <button class="icon-btn" onclick="deleteRoom({{ r.id }})" style="width:26px;height:26px;"><i class="ti ti-trash" style="font-size:13px;"></i></button>
+      </div>
+    </div>
+    {% for o in r.occupants %}
+    <div class="slot">
+      <div class="avatar-s" style="width:26px;height:26px;font-size:10px;">{{ o.name[:2]|upper }}</div>
+      <span style="font-size:13px;flex:1;">{{ o.name }}</span>
+      <button class="icon-btn" onclick="unassign({{ o.id }})" style="width:24px;height:24px;" title="Remove from room"><i class="ti ti-x" style="font-size:12px;"></i></button>
+    </div>
+    {% endfor %}
+    {% for _ in range(r.capacity - r.occupants|length) %}
+    <div class="slot free" onclick="openAssign({{ r.id }})"><i class="ti ti-plus"></i><span style="font-size:13px;">Free bed — assign a tenant</span></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="muted" style="padding:24px;">No rooms added yet.</div>
+  {% endfor %}
+</div>
+
+<div class="hh-modal-backdrop" id="addRoomModal" onclick="if(event.target===this)closeModal('addRoomModal')">
+  <div class="hh-modal">
+    <div class="hh-modal-head"><div class="hh-modal-title">New room</div></div>
+    <div class="hh-modal-body">
+      <div class="field"><label>Name</label><input class="inp" id="roomName" placeholder="e.g. Room 3, Attic"></div>
+      <div class="field"><label>Beds</label>
+        <div class="flex" style="gap:6px;">
+          <button class="cap-btn on" id="cap1" onclick="setCap(1)">1</button>
+          <button class="cap-btn" id="cap2" onclick="setCap(2)">2</button>
+        </div>
+      </div>
+      <div class="hh-modal-err" id="roomErr"></div>
+    </div>
+    <div class="hh-modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('addRoomModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddRoom()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="hh-modal-backdrop" id="assignModal" onclick="if(event.target===this)closeModal('assignModal')">
+  <div class="hh-modal">
+    <div class="hh-modal-head"><div class="hh-modal-title">Assign tenant</div></div>
+    <div class="hh-modal-body">
+      <select class="inp" id="assignTenant" style="width:100%;">
+        {% for t in unassigned %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+      </select>
+      {% if not unassigned %}<div class="muted" style="margin-top:10px;">All tenants already have a room assigned.</div>{% endif %}
+    </div>
+    <div class="hh-modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal('assignModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAssign()" {{ 'disabled' if not unassigned }}>Assign</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const HID = {{ house.id }};
+  let cap = 1, assignRoomId = null;
+  function setCap(n){
+    cap = n;
+    document.getElementById('cap1').classList.toggle('on', n === 1);
+    document.getElementById('cap2').classList.toggle('on', n === 2);
+  }
+  function openAssign(roomId){
+    assignRoomId = roomId;
+    openModal('assignModal');
+  }
+  async function submitAssign(){
+    const tenantId = document.getElementById('assignTenant').value;
+    if(!tenantId) return;
+    const r = await fetch('/owner/house/' + HID + '/rooms/assign', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tenant_id: parseInt(tenantId), room_id: assignRoomId })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload(); else alert('Error: ' + (d.error || ''));
+  }
+  async function unassign(tenantId){
+    const r = await fetch('/owner/house/' + HID + '/rooms/assign', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ tenant_id: tenantId, room_id: null })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload(); else alert('Error.');
+  }
+  async function submitAddRoom(){
+    const name = document.getElementById('roomName').value.trim();
+    const errEl = document.getElementById('roomErr');
+    if(!name){ errEl.textContent = 'Enter a name.'; errEl.style.display='block'; return; }
+    const r = await fetch('/owner/house/' + HID + '/rooms/add', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, capacity: cap })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload();
+    else { errEl.textContent = d.error || 'Error'; errEl.style.display='block'; }
+  }
+  async function deleteRoom(roomId){
+    if(!confirm('Delete this room? Assigned tenants will become unassigned.')) return;
+    const r = await fetch('/owner/house/' + HID + '/rooms/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ room_id: roomId })
+    });
+    const d = await r.json();
+    if(d.ok) location.reload(); else alert('Error.');
+  }
+</script>
+{% endblock %}

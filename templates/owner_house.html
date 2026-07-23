@@ -1,131 +1,119 @@
 {% extends "owner_base.html" %}
 {% block title %}Owner Console — {{ house.name }}{% endblock %}
 
+{% block extra_css %}
+<style>
+  .now-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px;}
+  .now-card{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:20px;}
+  .now-card .now-icon{width:38px;height:38px;border-radius:9px;background:var(--accent-weak);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:12px;}
+  .now-card .now-title{font-size:11.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;}
+  .now-empty{font-size:13px;color:var(--text-2);}
+  .zone-row{display:flex;align-items:center;gap:10px;margin-top:8px;}
+  .zone-row:first-child{margin-top:0;}
+  .activity-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+  .activity-row:last-child{border-bottom:none;}
+  .act-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .act-icon.pos{background:rgba(47,214,115,0.14);color:var(--green);}
+  .act-icon.neg{background:rgba(242,85,78,0.14);color:var(--red);}
+</style>
+{% endblock %}
+
 {% block content %}
 <!-- HEADER -->
 <div class="hh-head">
   <div>
-    <div class="hh-title">{{ house.name or 'Casa mea' }}</div>
-    <div class="hh-addr">{{ house.address or 'Fără adresă' }}</div>
+    <div class="hh-title">{{ house.name or 'My house' }}</div>
+    <div class="hh-addr">{{ house.address or 'No address' }}</div>
   </div>
   <div class="code-pill">
     <div>
-      <div class="lbl">Cod casă</div>
+      <div class="lbl">House code</div>
       <div class="val" id="houseCodeVal">{{ house.code or '—' }}</div>
     </div>
-    <button class="icon-btn" onclick="regenerateCode()" title="Regenerează codul"><i class="ti ti-refresh"></i></button>
-    <button class="icon-btn" onclick="copyCode()" title="Copiază"><i class="ti ti-copy"></i></button>
+    <button class="icon-btn" onclick="regenerateCode()" title="Regenerate code"><i class="ti ti-refresh"></i></button>
+    <button class="icon-btn" onclick="copyCode()" title="Copy"><i class="ti ti-copy"></i></button>
   </div>
 </div>
-<div class="muted" style="margin-top:-14px;margin-bottom:20px;">Dă acest cod chiriașilor — se înscriu singuri cu el pe pagina de login.</div>
+<div class="muted" style="margin-top:-14px;margin-bottom:20px;">Give this code to tenants — they can join with it on the login page.</div>
 
 <!-- OVERVIEW -->
 <div class="stat-strip">
-  <div class="stat-seg"><i class="ti ti-circle-check" style="color:var(--accent);"></i><div class="stat-num">{{ ov.done }}</div><div class="stat-lbl">Completate</div></div>
-  <div class="stat-seg"><i class="ti ti-clock" style="color:var(--orange);"></i><div class="stat-num">{{ ov.pending }}</div><div class="stat-lbl">În așteptare</div></div>
-  <div class="stat-seg"><i class="ti ti-message-report" style="color:var(--red);"></i><div class="stat-num">{{ ov.complaints }}</div><div class="stat-lbl">Reclamații</div></div>
-  <div class="stat-seg"><i class="ti ti-users" style="color:#7d7bff;"></i><div class="stat-num">{{ ov.tenants }}</div><div class="stat-lbl">Chiriași</div></div>
+  <div class="stat-seg"><i class="ti ti-circle-check" style="color:var(--text);"></i><div class="stat-num">{{ ov.done }}</div><div class="stat-lbl">Completed</div></div>
+  <div class="stat-seg"><i class="ti ti-clock" style="color:var(--text);"></i><div class="stat-num">{{ ov.pending }}</div><div class="stat-lbl">Pending</div></div>
+  <div class="stat-seg"><i class="ti ti-message-report" style="color:var(--text);"></i><div class="stat-num">{{ ov.complaints }}</div><div class="stat-lbl">Complaints</div></div>
+  <div class="stat-seg"><i class="ti ti-users" style="color:var(--text);"></i><div class="stat-num">{{ ov.tenants }}</div><div class="stat-lbl">Tenants</div></div>
   <div class="stat-rate">
     <div class="flex" style="justify-content:space-between;margin-bottom:8px;">
-      <span class="muted">Rată completare casă</span><span style="font-weight:700;">{{ ov.rate }}%</span>
+      <span class="muted">House completion rate</span><span style="font-weight:700;">{{ ov.rate }}%</span>
     </div>
     <div class="rate-bar"><div class="rate-fill" style="width:{{ ov.rate }}%;"></div></div>
   </div>
 </div>
 
-<!-- SECTION CARDS -->
-<div class="sec-grid">
-  <a href="/owner/house/{{ house.id }}/tenants" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon"><i class="ti ti-users"></i></div>
-      <div><div class="sec-card-title">Chiriași</div><div class="sec-card-sub">{{ ov.tenants }} activi</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Invită, gestionează, scoate chiriași din casă.</div>
-  </a>
+<!-- RIGHT NOW + ACTIVITY -->
+<div class="now-grid">
+  <div class="now-card">
+    <div class="now-icon"><i class="ti ti-trash"></i></div>
+    <div class="now-title">Trash duty today</div>
+    {% if trash_today %}
+    <div class="flex"><div class="avatar-s">{{ trash_today.name[:2]|upper }}</div><div style="font-weight:700;">{{ trash_today.name }}</div></div>
+    {% else %}
+    <div class="now-empty">No tenants to assign yet.</div>
+    {% endif %}
+  </div>
 
-  <a href="/owner/house/{{ house.id }}/complaints" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon" style="background:rgba(216,58,52,0.12);color:var(--red);"><i class="ti ti-message-report"></i></div>
-      <div><div class="sec-card-title">Reclamații</div><div class="sec-card-sub">{{ ov.complaints }} deschise</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Rezolvă sau respinge sesizări anonime.</div>
-  </a>
+  <div class="now-card">
+    <div class="now-icon"><i class="ti ti-map-pin"></i></div>
+    <div class="now-title">Cleaning this week</div>
+    {% if cleaning_this_week %}
+      {% for a in cleaning_this_week %}
+      <div class="zone-row"><div class="avatar-s">{{ a.tenant.name[:2]|upper }}</div><div><div style="font-weight:700;font-size:13px;">{{ a.tenant.name }}</div><div class="muted">{{ a.task }}</div></div></div>
+      {% endfor %}
+    {% else %}
+    <div class="now-empty">No zones or tenants set up yet.</div>
+    {% endif %}
+  </div>
 
-  <a href="/owner/house/{{ house.id }}/tasks" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon" style="background:rgba(18,161,80,0.12);color:var(--green);"><i class="ti ti-checklist"></i></div>
-      <div><div class="sec-card-title">Taskuri</div><div class="sec-card-sub">{{ ov.done }} completate · {{ ov.pending }} în așteptare</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Istoricul gunoiului și curățeniei per chiriaș.</div>
-  </a>
-
-  <a href="/owner/house/{{ house.id }}/photos" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon" style="background:rgba(94,92,230,0.12);color:#4f4dc4;"><i class="ti ti-camera"></i></div>
-      <div><div class="sec-card-title">Poze</div><div class="sec-card-sub">{{ photos_n }} în ultimele 7 zile</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Dovezi foto încărcate de chiriași.</div>
-  </a>
-
-  <a href="/owner/house/{{ house.id }}/rules" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon"><i class="ti ti-clipboard-list"></i></div>
-      <div><div class="sec-card-title">Reguli casă</div><div class="sec-card-sub">{{ rules_n }} reguli</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Chiriașii sunt notificați automat la schimbări.</div>
-  </a>
-
-  <a href="/owner/house/{{ house.id }}/zones" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon"><i class="ti ti-map-pin"></i></div>
-      <div><div class="sec-card-title">Zone curățenie</div><div class="sec-card-sub">{{ zones_n }} zone</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Ordinea de rotație pentru curățenia săptămânală.</div>
-  </a>
-
-  <a href="/owner/house/{{ house.id }}/bills" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon" style="background:rgba(0,122,255,0.12);color:#0A84FF;"><i class="ti ti-receipt"></i></div>
-      <div><div class="sec-card-title">Bills</div><div class="sec-card-sub">{{ 'Chirie setată' if rent_set else 'Chirie nesetată' }}</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Chirie, utilități, buget cheltuieli comune.</div>
-  </a>
-
-  <a href="/owner/house/{{ house.id }}/settings" class="sec-card">
-    <div class="sec-card-top">
-      <div class="sec-card-icon"><i class="ti ti-settings"></i></div>
-      <div><div class="sec-card-title">Setări casă</div><div class="sec-card-sub">Zi curățenie, frecvență gunoi</div></div>
-      <i class="ti ti-chevron-right sec-card-arrow"></i>
-    </div>
-    <div class="muted">Configurare rotații + zonă periculoasă.</div>
-  </a>
+  <div class="now-card" style="grid-column:span 1;">
+    <div class="now-icon"><i class="ti ti-history"></i></div>
+    <div class="now-title">Recent activity</div>
+    {% if activity %}
+      {% for a in activity %}
+      <div class="activity-row">
+        <div class="act-icon {{ 'pos' if a.positive else 'neg' }}"><i class="ti {{ a.icon }}"></i></div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;"><strong>{{ a.name }}</strong> {{ a.action }}</div>
+          <div class="muted">{{ a.time }}</div>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:{{ 'var(--green)' if a.positive else 'var(--red)' }};">{{ a.xp }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="now-empty">No activity yet.</div>
+    {% endif %}
+  </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+  const HID = {{ house.id }};
   function copyCode(){
     const code = document.getElementById('houseCodeVal').textContent;
-    navigator.clipboard.writeText(code).then(() => showToastLocal('Cod copiat: ' + code));
+    navigator.clipboard.writeText(code).then(() => showToastLocal('Code copied: ' + code));
   }
   async function regenerateCode(){
-    if(!confirm('Regenerezi codul casei? Codul vechi nu va mai funcționa pentru chiriașii noi.')) return;
-    const r = await fetch('/owner/house/code/regenerate', { method:'POST' });
+    if(!confirm('Regenerate the house code? The old code will stop working for new tenants.')) return;
+    const r = await fetch('/owner/house/' + HID + '/code/regenerate', { method:'POST' });
     const d = await r.json();
     if(d.ok){ document.getElementById('houseCodeVal').textContent = d.code; }
-    else alert('Eroare la regenerare.');
+    else alert('Error regenerating code.');
   }
   function showToastLocal(msg){
     const t = document.createElement('div');
     t.textContent = msg;
-    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1D1D1F;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:999;';
+    t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border-2);color:var(--text);padding:10px 18px;border-radius:10px;font-size:13px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,0.4);';
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2000);
   }

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}House Harmony — Contracts{% endblock %}
+
+{% block extra_style %}
+.ct-card { background:var(--card); border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:14px; }
+.ct-head { display:flex; align-items:center; gap:14px; padding:18px 20px; background:var(--card-2); border-bottom:1px solid var(--border-row); }
+.ct-icon { width:46px; height:46px; border-radius:13px; background:rgba(52,199,89,0.14); color:#1B7A3D; display:flex; align-items:center; justify-content:center; font-size:23px; flex-shrink:0; }
+.ct-title { font-size:15px; font-weight:700; color:#000000; }
+.ct-sub { font-size:12px; color:#000000; margin-top:2px; }
+.ct-badge { margin-left:auto; flex-shrink:0; }
+.ct-body { padding:6px 20px; }
+.ct-row { display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--border-row); }
+.ct-row:last-child { border-bottom:none; }
+.ct-row i { font-size:18px; color:#000000; width:22px; text-align:center; flex-shrink:0; }
+.ct-lbl { font-size:13px; color:#000000; flex-shrink:0; width:104px; }
+.ct-val { font-size:14px; font-weight:700; color:#000000; flex:1; text-align:right; word-break:break-word; }
+.ct-file { display:flex; align-items:center; justify-content:center; gap:9px; margin:14px 20px 20px; padding:14px; border-radius:14px; background:#1C1C1E; color:#fff; font-size:14.5px; font-weight:600; text-decoration:none; }
+.ct-file:active { transform:scale(0.98); }
+.ct-nofile { margin:14px 20px 20px; padding:13px; border-radius:14px; background:var(--card-2); border:1.5px dashed var(--border); color:#000000; font-size:13px; text-align:center; }
+.ct-note { display:flex; align-items:flex-start; gap:9px; background:var(--accent-weak); border-radius:14px; padding:13px 14px; margin-bottom:16px; }
+.ct-note i { color:var(--accent); font-size:16px; flex-shrink:0; margin-top:1px; }
+.ct-note span { font-size:13px; color:#000000; line-height:1.5; }
+{% endblock %}
+
+{% block body %}
+<div class="main-wrapper">
+  <div class="scroll-content" style="padding-top:0;padding-left:16px;padding-right:16px;">
+
+    <!-- HEADER -->
+    <div style="padding:20px 0 16px;">
+      <div style="font-size:13px;color:#000000;font-weight:500;margin-bottom:3px;">{{ house_name }}</div>
+      <div style="font-size:26px;font-weight:700;color:#000000;letter-spacing:-0.5px;">Contracts</div>
+    </div>
+
+    <!-- INFO NOTE (strictly informative) -->
+    <div class="ct-note">
+      <i class="ti ti-info-circle"></i>
+      <span>Your contract is managed by your landlord. If any detail looks wrong, contact them directly — you can't edit it from here.</span>
+    </div>
+
+    {% for c in contracts %}
+    <div class="ct-card">
+      <div class="ct-head">
+        <div class="ct-icon"><i class="ti ti-file-text"></i></div>
+        <div style="min-width:0;">
+          <div class="ct-title">Rental contract</div>
+          <div class="ct-sub">{{ house_name }}{% if house_address %} · {{ house_address }}{% endif %}</div>
+        </div>
+        <div class="ct-badge">
+          {% if c.status == 'active' %}<span class="pill pill-green">Active</span>
+          {% elif c.status == 'expiring' %}<span class="pill pill-orange"><i class="ti ti-alert-triangle" style="font-size:11px;"></i> Expiring soon</span>
+          {% else %}<span class="pill pill-red">Expired</span>{% endif %}
+        </div>
+      </div>
+      <div class="ct-body">
+        <div class="ct-row">
+          <i class="ti ti-calendar"></i>
+          <div class="ct-lbl">Start date</div>
+          <div class="ct-val">{{ c.start_date }}</div>
+        </div>
+        <div class="ct-row">
+          <i class="ti ti-calendar-off"></i>
+          <div class="ct-lbl">End date</div>
+          <div class="ct-val">{{ c.end_date or 'No end date' }}</div>
+        </div>
+        <div class="ct-row">
+          <i class="ti ti-cash"></i>
+          <div class="ct-lbl">Rent</div>
+          <div class="ct-val">€{{ "%.0f"|format(c.rent_amount) }}/month</div>
+        </div>
+        {% if c.notes %}
+        <div class="ct-row">
+          <i class="ti ti-note"></i>
+          <div class="ct-lbl">Notes</div>
+          <div class="ct-val" style="font-weight:500;">{{ c.notes }}</div>
+        </div>
+        {% endif %}
+      </div>
+      {% if c.file_path %}
+      <a class="ct-file" href="/static/{{ c.file_path }}" target="_blank" rel="noopener">
+        <i class="ti {{ 'ti-file-type-pdf' if c.is_pdf else 'ti-photo' }}" style="font-size:18px;"></i>
+        View contract file
+      </a>
+      {% else %}
+      <div class="ct-nofile"><i class="ti ti-file-off" style="font-size:15px;vertical-align:-2px;"></i> No contract file uploaded yet.</div>
+      {% endif %}
+    </div>
+    {% else %}
+    <!-- EMPTY STATE -->
+    <div class="card" style="padding:36px 24px;text-align:center;">
+      <div style="width:58px;height:58px;border-radius:16px;background:var(--card-2);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+        <i class="ti ti-file-off" style="font-size:28px;color:#000000;"></i>
+      </div>
+      <div style="font-size:16px;font-weight:700;color:#000000;margin-bottom:6px;">No contract yet</div>
+      <div style="font-size:13.5px;color:#000000;line-height:1.55;">Your landlord hasn't added a contract for you yet. Once they do, it will appear here with all the details and the document file.</div>
+    </div>
+    {% endfor %}
+
+  </div>
+</div>
+{% endblock %}

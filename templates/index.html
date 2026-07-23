@@ -2,39 +2,41 @@
 {% block title %}House Harmony — {{ me.name }}{% endblock %}
 
 {% block extra_style %}
+.greet-avatar { width:48px; height:48px; border-radius:50%; background:linear-gradient(150deg, var(--accent), #8B7CF0); color:#fff; display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:700; flex-shrink:0; box-shadow:0 4px 14px rgba(108,92,224,0.28); }
 .check-btn { width:56px; height:56px; border-radius:18px; border:2px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.07); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:border-color 0.2s, background 0.2s, transform 0.12s, box-shadow 0.2s; position:relative; overflow:hidden; }
 .check-btn:hover:not(.done):not(.not-mine) { border-color:rgba(255,255,255,0.45); background:rgba(255,255,255,0.13); transform:scale(1.06); box-shadow:0 0 0 6px rgba(255,255,255,0.05); }
 .check-btn:active:not(.done):not(.not-mine) { transform:scale(0.88); transition:transform 0.07s; }
-.check-btn.done { border-color:#34C759; background:#34C759; cursor:default; box-shadow:0 0 0 0px rgba(52,199,89,0.35); }
+.check-btn.done { border-color:#30D158; background:#30D158; cursor:default; box-shadow:0 0 0 0px rgba(48,209,88,0.35); }
 .check-btn.not-mine { cursor:not-allowed; opacity:0.3; }
 .check-btn .check-icon { font-size:21px; color:rgba(255,255,255,0.28); transition:color 0.2s, font-size 0.2s; pointer-events:none; }
 .check-btn.done .check-icon { color:white; font-size:23px; }
 @keyframes checkBounce { 0%{transform:scale(1)} 35%{transform:scale(1.45)} 65%{transform:scale(0.85)} 80%{transform:scale(1.08)} 100%{transform:scale(1)} }
-@keyframes ringPulse { 0%{box-shadow:0 0 0 0 rgba(52,199,89,0.6)} 60%{box-shadow:0 0 0 14px rgba(52,199,89,0)} 100%{box-shadow:0 0 0 0 rgba(52,199,89,0)} }
+@keyframes ringPulse { 0%{box-shadow:0 0 0 0 rgba(48,209,88,0.6)} 60%{box-shadow:0 0 0 14px rgba(48,209,88,0)} 100%{box-shadow:0 0 0 0 rgba(48,209,88,0)} }
 .check-btn.just-done { animation: checkBounce 0.5s cubic-bezier(0.34,1.56,0.64,1) both, ringPulse 0.6s ease-out 0.15s both; }
 .check-ripple { position:absolute; border-radius:50%; background:rgba(255,255,255,0.35); width:8px; height:8px; transform:scale(0); pointer-events:none; }
 @keyframes rippleAnim { to { transform:scale(12); opacity:0; } }
-.complaint-photo-zone { border:1.5px dashed #E5E5EA; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; background:#FAFAFA; min-height:110px; transition:border-color 0.15s; }
-.complaint-photo-zone:hover { border-color:#1C1C1E; background:#F5F5F7; }
-.complaint-photo-zone.has-photo { border-style:solid; border-color:#34C759; }
-.complaint-textarea { width:100%; border:1.5px solid #E5E5EA; border-radius:16px; padding:12px 14px; font-size:14px; font-family:inherit; resize:none; outline:none; background:#FAFAFA; color:#1C1C1E; transition:border-color 0.15s; line-height:1.5; }
-.complaint-textarea:focus { border-color:#1C1C1E; background:white; }
-.complaint-textarea::placeholder { color:#8E8E93; }
-.rules-bar { background:white; border-radius:16px; padding:13px 16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; border:0.5px solid #E5E5EA; transition:background 0.15s; }
-.rules-bar:hover { background:#F9F9F9; }
+.complaint-photo-zone { border:1.5px dashed var(--border); border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; background:var(--input-bg); min-height:110px; transition:border-color 0.15s, background 0.15s; }
+.complaint-photo-zone:hover { border-color:var(--accent-2); background:var(--hover-bg); }
+.complaint-photo-zone.has-photo { border-style:solid; border-color:#30D158; }
+.complaint-textarea { width:100%; border:1.5px solid var(--border); border-radius:16px; padding:12px 14px; font-size:14px; font-family:inherit; resize:none; outline:none; background:var(--input-bg); color:var(--text); transition:border-color 0.15s, background 0.15s; line-height:1.5; }
+.complaint-textarea:focus { border-color:var(--accent-2); background:var(--input-focus); }
+.complaint-textarea::placeholder { color:var(--text-3); }
+.rules-bar { background:var(--card); border-radius:18px; padding:15px 18px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; border:1px solid var(--border); box-shadow:var(--shadow-card); transition:border-color 0.15s, transform 0.1s; }
+.rules-bar:hover { border-color:var(--accent); }
+.rules-bar:active { transform:scale(0.99); }
 .week-task-row { display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:0.5px solid rgba(255,255,255,0.07); }
 .week-task-row:last-child { border-bottom:none; }
-.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:400; display:none; align-items:flex-end; justify-content:center; }
+.modal-overlay { position:fixed; inset:0; background:rgba(15,13,10,0.5); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:400; display:none; align-items:flex-end; justify-content:center; }
 .modal-overlay.open { display:flex; }
-.modal-sheet { background:white; border-radius:28px 28px 0 0; padding:12px 0 0; width:100%; max-width:480px; max-height:82vh; overflow-y:auto; }
-.modal-handle { width:36px; height:4px; background:#E5E5EA; border-radius:2px; margin:0 auto 20px; }
+.modal-sheet { background:var(--sheet-bg); border-radius:28px 28px 0 0; padding:12px 0 0; width:100%; max-width:480px; max-height:82vh; overflow-y:auto; }
+.modal-handle { width:36px; height:4px; background:var(--handle-bg); border-radius:2px; margin:0 auto 20px; }
 .modal-content { padding:0 24px 40px; }
-.rule-item { display:flex; align-items:flex-start; gap:12px; padding:14px 0; border-bottom:0.5px solid #F2F2F7; }
+.rule-item { display:flex; align-items:flex-start; gap:12px; padding:14px 0; border-bottom:0.5px solid var(--border-row); }
 .rule-item:last-child { border-bottom:none; }
-.rule-num { width:28px; height:28px; background:#1C1C1E; color:white; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; }
-.confirm-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:300; display:none; align-items:flex-end; justify-content:center; }
+.rule-num { width:28px; height:28px; background:var(--accent); color:white; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; }
+.confirm-overlay { position:fixed; inset:0; background:rgba(15,13,10,0.5); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); z-index:300; display:none; align-items:flex-end; justify-content:center; }
 .confirm-overlay.open { display:flex; }
-.confirm-sheet { background:white; border-radius:28px 28px 0 0; padding:28px 24px calc(28px + env(safe-area-inset-bottom,16px)); width:100%; max-width:480px; }
+.confirm-sheet { background:var(--sheet-bg); border-radius:28px 28px 0 0; padding:28px 24px calc(28px + env(safe-area-inset-bottom,16px)); width:100%; max-width:480px; }
 {% endblock %}
 
 {% block modals %}
@@ -44,19 +46,21 @@
     <div class="modal-handle"></div>
     <div class="modal-content">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
-        <i class="ti ti-clipboard-list" style="font-size:22px;color:#1C1C1E;"></i>
-        <h2 style="font-size:20px;font-weight:700;color:#1C1C1E;margin:0;">{{ t.dash_rules_modal_title }}</h2>
+        <div style="width:38px;height:38px;border-radius:11px;background:var(--accent-weak);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="ti ti-clipboard-list" style="font-size:19px;color:var(--accent);"></i>
+        </div>
+        <h2 style="font-size:20px;font-weight:700;color:var(--text);margin:0;">{{ t.dash_rules_modal_title }}</h2>
       </div>
       {% if house_rules %}
         {% for rule in house_rules %}
         <div class="rule-item">
           <div class="rule-num">{{ loop.index }}</div>
-          <div style="font-size:14px;color:#1C1C1E;line-height:1.5;">{{ rule.body }}</div>
+          <div style="font-size:14px;color:var(--text);line-height:1.5;">{{ rule.body }}</div>
         </div>
         {% endfor %}
       {% else %}
-      <div style="text-align:center;padding:24px 0;color:#8E8E93;font-size:14px;">
-        <i class="ti ti-clipboard-x" style="font-size:32px;color:#E5E5EA;display:block;margin-bottom:10px;"></i>
+      <div style="text-align:center;padding:24px 0;color:var(--text-3);font-size:14px;">
+        <i class="ti ti-clipboard-x" style="font-size:32px;color:var(--border);display:block;margin-bottom:10px;"></i>
         {{ t.dash_rules_empty }}
       </div>
       {% endif %}
@@ -68,36 +72,36 @@
 <div class="confirm-overlay" id="confirmOverlay">
   <div class="confirm-sheet">
     <div style="text-align:center;margin-bottom:20px;">
-      <div style="width:52px;height:52px;background:#1C1C1E;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+      <div style="width:52px;height:52px;background:linear-gradient(150deg, var(--accent), #8B7CF0);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 6px 18px rgba(108,92,224,0.3);">
         <i class="ti ti-lock" style="font-size:24px;color:white;"></i>
       </div>
-      <h3 style="font-size:19px;font-weight:700;color:#1C1C1E;margin:0 0 6px;">{{ t.dash_confirm_title }}</h3>
-      <p style="font-size:14px;color:#636366;line-height:1.55;margin:0;">{{ t.dash_confirm_desc | safe }}</p>
+      <h3 style="font-size:19px;font-weight:700;color:var(--text);margin:0 0 6px;">{{ t.dash_confirm_title }}</h3>
+      <p style="font-size:14px;color:var(--text-2);line-height:1.55;margin:0;">{{ t.dash_confirm_desc | safe }}</p>
     </div>
     {% if house.photo_required %}
     <!-- Photo upload required -->
     <div style="margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Photo proof required</div>
+      <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Photo proof required</div>
       <label for="lockPhoto" style="cursor:pointer;">
-        <div id="lockPhotoZone" style="border:2px dashed #E5E5EA;border-radius:16px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FAFAFA;transition:border-color 0.15s;">
+        <div id="lockPhotoZone" style="border:2px dashed var(--border);border-radius:16px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--input-bg);transition:border-color 0.15s;">
           <div id="lockPhotoPlaceholder" style="text-align:center;padding:16px;">
-            <i class="ti ti-camera" style="font-size:28px;color:#C7C7CC;display:block;margin-bottom:5px;"></i>
-            <span style="font-size:13px;color:#8E8E93;font-weight:500;">Tap to upload photo</span>
+            <i class="ti ti-camera" style="font-size:28px;color:var(--text-3);display:block;margin-bottom:5px;"></i>
+            <span style="font-size:13px;color:var(--text-3);font-weight:500;">Tap to upload photo</span>
           </div>
           <img id="lockPhotoPreview" src="" alt="" style="display:none;width:100%;max-height:180px;object-fit:cover;border-radius:14px;" />
         </div>
       </label>
       <input type="file" id="lockPhoto" accept="image/*" capture="environment" style="display:none;" onchange="onLockPhotoSelected(this)" />
     </div>
-    <button class="btn-primary" id="confirmLockBtn" onclick="confirmLock()" style="margin-bottom:10px;" disabled>
+    <button class="btn-primary" id="confirmLockBtn" onclick="confirmLock()" style="margin-bottom:10px;background:var(--accent);" disabled>
       <i class="ti ti-lock" style="font-size:17px;"></i> {{ t.dash_confirm_yes }}
     </button>
     {% else %}
-    <button class="btn-primary" id="confirmLockBtn" onclick="confirmLock()" style="margin-bottom:10px;">
+    <button class="btn-primary" id="confirmLockBtn" onclick="confirmLock()" style="margin-bottom:10px;background:var(--accent);">
       <i class="ti ti-lock" style="font-size:17px;"></i> {{ t.dash_confirm_yes }}
     </button>
     {% endif %}
-    <button onclick="closeConfirm()" style="width:100%;padding:14px;border:none;background:none;font-size:15px;font-weight:600;color:#8E8E93;cursor:pointer;">{{ t.btn_cancel }}</button>
+    <button onclick="closeConfirm()" style="width:100%;padding:14px;border:none;background:none;font-size:15px;font-weight:600;color:var(--text-3);cursor:pointer;">{{ t.btn_cancel }}</button>
   </div>
 </div>
 
@@ -108,32 +112,32 @@
 {% block sidebar %}
 <div class="desktop-sidebar">
   <div class="card" style="padding:20px;margin-bottom:14px;">
-    <div style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:12px;">House</div>
-    <div style="font-size:18px;font-weight:700;color:#1C1C1E;margin-bottom:3px;">{{ house.name }}</div>
-    <div style="font-size:13px;color:#8E8E93;">{{ house.address or 'No address set' }}</div>
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid #F2F2F7;">
-      <div style="font-size:13px;color:#8E8E93;margin-bottom:10px;">{{ t.lbl_housemates }}</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:12px;">House</div>
+    <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:3px;">{{ house.name }}</div>
+    <div style="font-size:13px;color:var(--text-2);">{{ house.address or 'No address set' }}</div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border-row);">
+      <div style="font-size:13px;color:var(--text-2);margin-bottom:10px;">{{ t.lbl_housemates }}</div>
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
         {% for t in all_tenants[:6] %}
-        <div class="avatar" style="width:34px;height:34px;background:#F2F2F7;color:#636366;font-size:12px;">{{ t.name[:2].upper() }}</div>
+        <div class="avatar" style="width:34px;height:34px;background:var(--card-2);color:var(--text-2);font-size:12px;">{{ t.name[:2].upper() }}</div>
         {% endfor %}
       </div>
     </div>
   </div>
   <div class="card" style="padding:20px;">
-    <div style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:14px;">{{ t.lbl_quick_stats }}</div>
+    <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:14px;">{{ t.lbl_quick_stats }}</div>
     <div style="display:flex;flex-direction:column;gap:13px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#636366;">
-          <i class="ti ti-circle-check" style="font-size:16px;color:#34C759;"></i> {{ t.lbl_tasks_this_week }}
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);">
+          <i class="ti ti-circle-check" style="font-size:16px;color:#30D158;"></i> {{ t.lbl_tasks_this_week }}
         </div>
-        <span style="font-size:14px;font-weight:700;color:#34C759;">{{ tasks_done }} / {{ tasks_total }}</span>
+        <span style="font-size:14px;font-weight:700;color:#30D158;">{{ tasks_done }} / {{ tasks_total }}</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#636366;">
-          <i class="ti ti-trophy" style="font-size:16px;color:#1C1C1E;"></i> {{ t.lbl_your_rank }}
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);">
+          <i class="ti ti-trophy" style="font-size:16px;color:var(--accent);"></i> {{ t.lbl_your_rank }}
         </div>
-        <span style="font-size:14px;font-weight:700;color:#1C1C1E;">#{{ my_rank }} of {{ all_tenants|length }}</span>
+        <span style="font-size:14px;font-weight:700;color:var(--text);">#{{ my_rank }} of {{ all_tenants|length }}</span>
       </div>
     </div>
   </div>
@@ -145,19 +149,24 @@
   <div class="scroll-content" style="padding-top:0;padding-left:16px;padding-right:16px;">
 
     <!-- HEADER -->
-    <div style="padding:12px 0 16px;">
-      <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.dash_good_morning }}</div>
-      <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ me.name }}</div>
+    <div style="padding:16px 0 20px;display:flex;align-items:center;gap:14px;">
+      <div class="greet-avatar">{{ me.name[:2].upper() }}</div>
+      <div style="min-width:0;">
+        <div style="font-size:13px;color:var(--text-2);font-weight:500;margin-bottom:2px;">{{ t.dash_good_morning }}</div>
+        <div style="font-size:24px;font-weight:700;color:var(--text);letter-spacing:-0.4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ me.name }}</div>
+      </div>
     </div>
 
     <!-- HOUSE RULES BAR -->
     <div class="rules-bar" style="margin-bottom:20px;" onclick="document.getElementById('rulesModal').classList.add('open')">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <i class="ti ti-clipboard-list" style="font-size:18px;color:#1C1C1E;"></i>
-        <span style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.dash_rules }}</span>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="width:36px;height:36px;border-radius:11px;background:var(--accent-weak);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="ti ti-clipboard-list" style="font-size:17px;color:var(--accent);"></i>
+        </div>
+        <span style="font-size:14px;font-weight:600;color:var(--text);">{{ t.dash_rules }}</span>
         <span class="pill pill-muted" style="font-size:11px;">{{ house_rules|length }} {{ t.dash_rules_plural if house_rules|length != 1 else t.dash_rule }}</span>
       </div>
-      <div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#8E8E93;">
+      <div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--text-3);">
         <span>{{ t.dash_rules_read_more }}</span>
         <i class="ti ti-chevron-right" style="font-size:15px;"></i>
       </div>
@@ -172,12 +181,12 @@
     {% endfor %}
     <div style="margin-bottom:14px;">
       <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.dash_card_trash_label }}</div>
-      <div class="card-dark" style="padding:22px 22px 16px;">
+      <div class="card-dark" style="padding:24px 24px 18px;">
         <!-- Header -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <i class="ti ti-trash" style="font-size:17px;color:rgba(255,255,255,0.45);"></i>
-            <span style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.07em;">{{ t.dash_card_trash_label }}</span>
+            <i class="ti ti-trash" style="font-size:16px;color:rgba(255,255,255,0.45);"></i>
+            <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.08em;">{{ t.dash_card_trash_label }}</span>
           </div>
           <span class="pill pill-orange"><i class="ti ti-clock" style="font-size:11px;"></i><span id="countdown">...</span></span>
         </div>
@@ -229,14 +238,14 @@
     <div style="margin-bottom:14px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 4px;">
         <div class="section-label">{{ t.dash_card_clean_label }}</div>
-        <div style="font-size:12px;color:#8E8E93;">{{ t.lbl_week }} {{ week_num }} · {{ deadline }}</div>
+        <div style="font-size:12px;color:var(--text-2);">{{ t.lbl_week }} {{ week_num }} · {{ deadline }}</div>
       </div>
-      <div class="card-dark" style="padding:22px 22px 16px;">
+      <div class="card-dark" style="padding:24px 24px 18px;">
         <!-- Header -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
           <div style="display:flex;align-items:center;gap:8px;">
-            <i class="ti ti-sparkles" style="font-size:17px;color:rgba(255,255,255,0.45);"></i>
-            <span style="font-size:12px;font-weight:700;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.07em;">{{ t.dash_card_clean_label }}</span>
+            <i class="ti ti-sparkles" style="font-size:16px;color:rgba(255,255,255,0.45);"></i>
+            <span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.08em;">{{ t.dash_card_clean_label }}</span>
           </div>
           <span class="pill pill-white" style="font-size:11px;">Week {{ week_num }}</span>
         </div>
@@ -268,7 +277,7 @@
         <div style="border-top:0.5px solid rgba(255,255,255,0.08);padding-top:12px;display:flex;align-items:center;justify-content:space-between;">
           <div style="display:flex;align-items:center;gap:6px;">
             <i class="ti ti-rotate-clockwise" style="font-size:13px;color:rgba(255,255,255,0.3);"></i>
-            <span style="font-size:12px;color:rgba(255,255,255,0.35);">{{ t.dash_your_next }}: <span style="color:rgba(255,255,255,0.7);font-weight:600;">{{ t.lbl_week }} {{ week_num + 1 }}</span></span>
+            <span style="font-size:12px;color:rgba(255,255,255,0.35);">{{ t.dash_your_next }}: <span style="color:rgba(255,255,255,0.7);font-weight:600;">{{ next_clean_date }}</span></span>
           </div>
           <div style="display:flex;gap:6px;">
             {% for a in assignments %}
@@ -283,18 +292,18 @@
     <div style="margin-bottom:14px;">
       <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.dash_anonymous_complaint }}</div>
       <div class="card" style="padding:20px;">
-        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:16px;background:#FFF8F0;border-radius:12px;padding:12px;">
-          <i class="ti ti-shield-lock" style="font-size:16px;color:#FF9500;flex-shrink:0;margin-top:1px;"></i>
-          <p style="font-size:13px;color:#636366;margin:0;line-height:1.5;">Your identity stays 100% anonymous. All housemates will receive an urgent email instantly.</p>
+        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:16px;background:var(--accent-weak);border-radius:12px;padding:12px;">
+          <i class="ti ti-shield-lock" style="font-size:16px;color:var(--accent);flex-shrink:0;margin-top:1px;"></i>
+          <p style="font-size:13px;color:var(--text-2);margin:0;line-height:1.5;">Your identity stays 100% anonymous. All housemates will receive an urgent email instantly.</p>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;align-items:start;">
           <div style="display:flex;flex-direction:column;">
-            <div style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Photo evidence</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Photo evidence</div>
             <label for="complaintPhoto" style="flex:1;">
               <div class="complaint-photo-zone" id="photoZone" style="min-height:140px;height:100%;">
                 <div id="photoPlaceholder" style="text-align:center;padding:20px 12px;">
-                  <i class="ti ti-camera" style="font-size:28px;color:#C7C7CC;display:block;margin-bottom:6px;"></i>
-                  <span style="font-size:12px;color:#8E8E93;font-weight:500;">Tap to add</span>
+                  <i class="ti ti-camera" style="font-size:28px;color:var(--text-3);display:block;margin-bottom:6px;"></i>
+                  <span style="font-size:12px;color:var(--text-3);font-weight:500;">Tap to add</span>
                 </div>
                 <img id="photoPreview" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:14px;" />
               </div>
@@ -302,7 +311,7 @@
             <input type="file" id="complaintPhoto" accept="image/*" capture="environment" onchange="previewPhoto(this)" />
           </div>
           <div style="display:flex;flex-direction:column;">
-            <div style="font-size:11px;font-weight:700;color:#8E8E93;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Description <span style="color:#FF3B30;">EN only</span></div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">Description <span style="color:#FF3B30;">EN only</span></div>
             <textarea class="complaint-textarea" id="complaintText" placeholder="Describe the issue in English..." oninput="validateComplaint()" style="flex:1;min-height:140px;resize:none;"></textarea>
             <div style="font-size:11px;color:#FF3B30;margin-top:5px;display:none;" id="langWarning">
               <i class="ti ti-alert-circle" style="font-size:12px;vertical-align:-1px;"></i> Please write in English only
@@ -322,11 +331,11 @@
       <div class="card" style="padding:0;overflow:hidden;">
         {% for item in upcoming_trash %}
         {% set is_me = item.tenant.id == me.id %}
-        <div style="display:flex;align-items:center;gap:14px;padding:13px 18px;{% if not loop.last %}border-bottom:0.5px solid #F2F2F7;{% endif %}">
-          <div style="width:96px;flex-shrink:0;font-size:13px;font-weight:600;color:#8E8E93;">{{ item.date }}</div>
-          <div style="flex:1;min-width:0;font-size:14px;font-weight:{% if is_me %}700{% else %}500{% endif %};color:#1C1C1E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.tenant.name }}</div>
+        <div style="display:flex;align-items:center;gap:14px;padding:13px 18px;{% if not loop.last %}border-bottom:1px solid var(--border-row);{% endif %}">
+          <div style="width:96px;flex-shrink:0;font-size:13px;font-weight:600;color:var(--text-2);">{{ item.date }}</div>
+          <div style="flex:1;min-width:0;font-size:14px;font-weight:{% if is_me %}700{% else %}500{% endif %};color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.tenant.name }}</div>
           {% if is_me %}
-          <span style="font-size:10px;font-weight:700;background:#E8F5E9;color:#1B5E20;padding:3px 10px;border-radius:99px;flex-shrink:0;">{{ t.lbl_your_turn }}</span>
+          <span class="pill pill-green" style="font-size:10px;flex-shrink:0;">{{ t.lbl_your_turn }}</span>
           {% endif %}
         </div>
         {% endfor %}
@@ -338,17 +347,17 @@
       <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.dash_next_general_clean }}</div>
       <div class="card" style="padding:16px 18px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:{% if my_assignment %}10px{% else %}0{% endif %};">
-          <i class="ti ti-sparkles" style="font-size:16px;color:#34C759;"></i>
-          <span style="font-size:13px;font-weight:600;color:#636366;">{{ deadline }}</span>
-          <span style="margin-left:auto;font-size:12px;font-weight:700;background:#E8F5E9;color:#1B5E20;padding:3px 10px;border-radius:99px;">
+          <i class="ti ti-sparkles" style="font-size:16px;color:#30D158;"></i>
+          <span style="font-size:13px;font-weight:600;color:var(--text-2);">{{ deadline }}</span>
+          <span class="pill pill-green" style="margin-left:auto;">
             {{ cleaning_days_left }} {{ t.lbl_days_left if cleaning_days_left != 1 else t.lbl_day_left }}
           </span>
         </div>
         {% if my_assignment %}
-        <div style="display:flex;align-items:center;gap:8px;padding-top:10px;border-top:0.5px solid #F2F2F7;">
-          <i class="ti ti-map-pin" style="font-size:14px;color:#8E8E93;"></i>
-          <span style="font-size:13px;color:#8E8E93;">{{ t.dash_your_zone }}:</span>
-          <span style="font-size:13px;font-weight:700;color:#1C1C1E;">{{ my_assignment.task }}</span>
+        <div style="display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border-row);">
+          <i class="ti ti-map-pin" style="font-size:14px;color:var(--text-3);"></i>
+          <span style="font-size:13px;color:var(--text-2);">{{ t.dash_your_zone }}:</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text);">{{ my_assignment.task }}</span>
         </div>
         {% endif %}
       </div>

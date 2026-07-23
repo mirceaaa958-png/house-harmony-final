@@ -109,6 +109,26 @@ Please check the House Harmony app for details.
 
 # ── NEW AUTOMATED EMAILS ─────────────────────────────────
 
+def send_password_reset_email(to_email: str, name: str, reset_url: str):
+    """Sent when a user requests a password reset. Link is single-use and expires in 1 hour."""
+    return _send(
+        subject="Reset your House Harmony password",
+        body=f"""Hi {name or 'there'},
+
+We received a request to reset your House Harmony password.
+
+Click the link below to choose a new one (it expires in 1 hour and can be used once):
+
+{reset_url}
+
+If you didn't request this, you can safely ignore this email — your password won't change.
+
+— House Harmony
+""",
+        recipients=to_email
+    )
+
+
 def send_welcome_email(to_email: str, name: str, house_name: str):
     """Sent when a new tenant accepts an invitation and joins the house."""
     return _send(
@@ -226,6 +246,57 @@ Your house admin has applied an XP penalty to your account.
   Reason:  {reason}
 
 Check the app for more details.
+
+— House Harmony
+""",
+        recipients=to_email
+    )
+
+
+def send_owner_complaint_alert(to_email: str, house_name: str):
+    """Sent to the owner when a tenant submits a new complaint for one of their houses."""
+    return _send(
+        subject=f"New complaint — {house_name}",
+        body=f"""Hi,
+
+A tenant just submitted a new anonymous complaint for {house_name}.
+
+Open the Owner Console to review and resolve it.
+
+— House Harmony
+""",
+        recipients=to_email
+    )
+
+
+def send_owner_ticket_alert(to_email: str, house_name: str, title: str):
+    """Sent to the owner when a tenant reports a new maintenance issue."""
+    return _send(
+        subject=f"New maintenance report — {house_name}",
+        body=f"""Hi,
+
+A tenant reported a maintenance issue at {house_name}:
+
+  "{title}"
+
+Open the Owner Console → Maintenance to see details and update its status.
+
+— House Harmony
+""",
+        recipients=to_email
+    )
+
+
+def send_owner_late_rent_alert(to_email: str, house_name: str, late_names: list):
+    """Sent to the owner once rent becomes overdue for one or more tenants."""
+    names = ", ".join(late_names)
+    return _send(
+        subject=f"Rent overdue — {house_name}",
+        body=f"""Hi,
+
+Rent is now overdue at {house_name} for: {names}
+
+Open the Owner Console → Chirii & plăți to review and send a reminder.
 
 — House Harmony
 """,

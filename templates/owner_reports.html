@@ -1,10 +1,8 @@
 {% extends "owner_base.html" %}
-{% block title %}Owner — Rapoarte{% endblock %}
+{% block title %}Owner — Reports{% endblock %}
 
 {% block extra_css %}
 <style>
-  .chip{padding:7px 14px;border-radius:99px;border:1.5px solid var(--border-2);background:none;color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
-  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent);}
   .chart{display:flex;align-items:flex-end;gap:10px;height:160px;padding:10px 4px 0;}
   .bar-w{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;}
   .bar{width:100%;max-width:46px;border-radius:8px 8px 3px 3px;background:var(--accent);transition:height 0.4s ease;}
@@ -15,29 +13,21 @@
 
 {% block content %}
 <div class="page-head">
-  <h1>Rapoarte</h1>
-  <p>Cum performează casele tale în timp.</p>
+  <h1>Reports</h1>
+  <p>How your houses are performing, based on real data.</p>
 </div>
 
-<!-- PERIOADA (interactiv) -->
-<div class="flex" style="gap:8px;margin-bottom:22px;">
-  <button class="chip on" onclick="setPeriod(this, 'w')">Ultimele 4 săptămâni</button>
-  <button class="chip" onclick="setPeriod(this, 'm')">Ultimele 6 luni</button>
-</div>
-
-<!-- KPI -->
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:26px;">
-  <div class="ov-card"><i class="ti ti-circle-check" style="color:var(--accent);font-size:20px;"></i><div class="ov-num">78%</div><div class="ov-lbl">Rată completare medie</div></div>
-  <div class="ov-card"><i class="ti ti-message-report" style="color:var(--red);font-size:20px;"></i><div class="ov-num">4</div><div class="ov-lbl">Reclamații (perioadă)</div></div>
-  <div class="ov-card"><i class="ti ti-cash" style="color:var(--accent);font-size:20px;"></i><div class="ov-num">96%</div><div class="ov-lbl">Chirii încasate la timp</div></div>
-  <div class="ov-card"><i class="ti ti-tool" style="color:var(--orange);font-size:20px;"></i><div class="ov-num">€180</div><div class="ov-lbl">Cost mentenanță</div></div>
+  <div class="ov-card"><i class="ti ti-circle-check" style="color:var(--text);font-size:20px;"></i><div class="ov-num">{{ avg_rate }}%</div><div class="ov-lbl">Avg. completion rate</div></div>
+  <div class="ov-card"><i class="ti ti-message-report" style="color:var(--text);font-size:20px;"></i><div class="ov-num">{{ open_complaints }}</div><div class="ov-lbl">Open complaints</div></div>
+  <div class="ov-card"><i class="ti ti-cash" style="color:var(--text);font-size:20px;"></i><div class="ov-num">{{ rent_rate }}%</div><div class="ov-lbl">Rent collected this month</div></div>
+  <div class="ov-card"><i class="ti ti-tool" style="color:var(--text);font-size:20px;"></i><div class="ov-num">€{{ "%.0f"|format(maint_cost_month) }}</div><div class="ov-lbl">Maintenance cost (this month)</div></div>
 </div>
 
-<!-- GRAFIC -->
 <div class="row-card" style="padding:20px;">
-  <div class="sec-head" style="margin-bottom:4px;"><span class="sec-title">Rată completare corvezi — {{ houses[0].name if houses else 'Casa mea' }}</span></div>
-  <div class="chart" id="chart">
-    {% for lbl, v in [('S24', 60), ('S25', 85), ('S26', 45), ('S27', 78)] %}
+  <div class="sec-head" style="margin-bottom:4px;"><span class="sec-title">Task completion rate — last 4 weeks, all houses</span></div>
+  <div class="chart">
+    {% for lbl, v in weekly %}
     <div class="bar-w">
       <span style="font-size:12px;font-weight:700;">{{ v }}%</span>
       <div class="bar {{ 'low' if v < 60 else '' }}" style="height:{{ v }}%;"></div>
@@ -47,36 +37,21 @@
   </div>
 </div>
 
-<!-- TOP / BOTTOM -->
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px;">
+  {% if top_tenant %}
   <div class="row-card" style="margin:0;">
-    <div class="sec-title" style="margin-bottom:12px;"><i class="ti ti-trophy" style="color:var(--accent);"></i> Cel mai activ chirias</div>
-    <div class="flex"><div class="avatar-s">CP</div><div><div style="font-weight:700;">Carolina Popa</div><div class="muted">+45 XP · 0 corvezi ratate</div></div></div>
+    <div class="sec-title" style="margin-bottom:12px;"><i class="ti ti-trophy" style="color:var(--text);"></i> Most active tenant</div>
+    <div class="flex"><div class="avatar-s">{{ top_tenant.name[:2]|upper }}</div><div><div style="font-weight:700;">{{ top_tenant.name }}</div><div class="muted">{{ top_tenant.xp }} XP</div></div></div>
   </div>
+  {% endif %}
+  {% if bottom_tenant %}
   <div class="row-card" style="margin:0;">
-    <div class="sec-title" style="margin-bottom:12px;"><i class="ti ti-alert-triangle" style="color:var(--orange);"></i> Necesită atenție</div>
-    <div class="flex"><div class="avatar-s">AV</div><div><div style="font-weight:700;">Andrei Vasile</div><div class="muted">−10 XP · 2 ratate · chirie neplătită</div></div></div>
+    <div class="sec-title" style="margin-bottom:12px;"><i class="ti ti-alert-triangle" style="color:var(--text);"></i> Needs attention</div>
+    <div class="flex"><div class="avatar-s">{{ bottom_tenant.name[:2]|upper }}</div><div><div style="font-weight:700;">{{ bottom_tenant.name }}</div><div class="muted">{{ bottom_tenant.xp }} XP</div></div></div>
   </div>
+  {% endif %}
+  {% if not top_tenant %}
+  <div class="muted" style="padding:24px;">No tenants yet.</div>
+  {% endif %}
 </div>
-
-<div class="muted" style="margin-top:18px;"><i class="ti ti-info-circle"></i> Interactiv cu date exemplu — graficele se vor genera din datele reale.</div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  const DATA = {
-    w: [['S24',60],['S25',85],['S26',45],['S27',78]],
-    m: [['Feb',70],['Mar',55],['Apr',82],['Mai',74],['Iun',66],['Iul',78]],
-  };
-  function setPeriod(btn, k){
-    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
-    btn.classList.add('on');
-    const chart = document.getElementById('chart');
-    chart.innerHTML = DATA[k].map(([lbl, v]) =>
-      '<div class="bar-w"><span style="font-size:12px;font-weight:700;">' + v + '%</span>'
-      + '<div class="bar ' + (v < 60 ? 'low' : '') + '" style="height:' + v + '%;"></div>'
-      + '<span class="bar-lbl">' + lbl + '</span></div>'
-    ).join('');
-  }
-</script>
 {% endblock %}

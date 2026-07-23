@@ -36,23 +36,23 @@
       {% for tk in tickets %}
       <div style="padding:14px 18px;border-bottom:0.5px solid #F2F2F7;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <div style="flex:1;min-width:0;font-size:14px;font-weight:600;color:#1C1C1E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ tk.title }}</div>
+          <div style="flex:1;min-width:0;font-size:14px;font-weight:600;color:#000000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ tk.title }}</div>
           <span class="tk-badge tk-{{ tk.status }}">
             {% if tk.status == 'open' %}Open{% elif tk.status == 'in_progress' %}In progress{% else %}Resolved{% endif %}
           </span>
         </div>
         {% if tk.description %}
-        <div style="font-size:13px;color:#636366;margin-top:5px;line-height:1.5;">{{ tk.description }}</div>
+        <div style="font-size:13px;color:#000000;margin-top:5px;line-height:1.5;">{{ tk.description }}</div>
         {% endif %}
-        <div style="font-size:11px;color:#8E8E93;margin-top:6px;">
+        <div style="font-size:11px;color:#000000;margin-top:6px;">
           {{ tk.reporter or 'Unknown' }} · {{ tk.created_at[:10] if tk.created_at else '' }}
           {% if tk.status == 'resolved' and tk.cost %} · Cost: €{{ "%.2f"|format(tk.cost) }}{% endif %}
         </div>
       </div>
       {% else %}
       <div style="padding:32px;text-align:center;">
-        <i class="ti ti-tool" style="font-size:36px;color:#C7C7CC;display:block;margin-bottom:8px;"></i>
-        <div style="font-size:14px;color:#8E8E93;">Nothing reported yet. All good! 🎉</div>
+        <i class="ti ti-tool" style="font-size:36px;color:#000000;display:block;margin-bottom:8px;"></i>
+        <div style="font-size:14px;color:#000000;">Nothing reported yet. All good! 🎉</div>
       </div>
       {% endfor %}
     </div>

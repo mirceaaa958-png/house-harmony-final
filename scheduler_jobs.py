@@ -8,7 +8,7 @@ import config
 from database import get_db
 from extensions import today_local, _safe_send, _generate_tasks_for_house, _apply_penalties_all_houses
 from mailer_service.mailer import (send_task_reminder_email, send_task_missed_email,
-    send_weekly_summary_email)
+    send_weekly_summary_email, send_owner_late_rent_alert)
 from mailer_service.push_service import send_push_to_tenant, send_push_to_house
 
 _app = None
@@ -162,13 +162,36 @@ def _generate_tasks_all_houses():
     print(f"[Scheduler] Daily tasks generated: {total}")
 
 
-_scheduler = BackgroundScheduler(timezone=config.APP_TIMEZONE)
-_scheduler.add_job(_generate_tasks_all_houses, "cron", hour=0,  minute=5,  id="generate_tasks")
-_scheduler.add_job(_midnight_jobs,             "cron", hour=0,  minute=0,  id="midnight_jobs")
-_scheduler.add_job(_send_daily_task_reminders, "cron", hour=8,  minute=0,  id="morning_reminders")
-_scheduler.add_job(_send_weekly_summaries,     "cron", day_of_week="sun", hour=20, minute=0, id="weekly_summary")
-_scheduler.add_job(_cleanup_old_task_photos,   "cron", hour=3,  minute=0,  id="photo_cleanup")
-_scheduler.add_job(_send_evening_push_reminders, "cron", hour=20, minute=0, id="evening_push")
+def _notify_owners_late_rent():
+    """09:00 (ora casei) — email owners the day after rent is due, for houses that still have unpaid tenants."""
+    today = today_local()
+    yesterday_iso = (today - timedelta(days=1)).isoformat()
+    month_str = today.strftime("%Y-%m")
+    conn = get_db()
+
+    houses = conn.execute("""
+        SELECT h.id, h.name, h.owner_id FROM houses h
+        JOIN bills_config b ON b.house_id = h.id
+        WHERE b.rent_due_date = ? AND b.rent_amount > 0 AND h.owner_id IS NOT NULL
+    """, (yesterday_iso,)).fetchall()
+
+    sent = 0
+    for h in houses:
+        owner = conn.execute("SELECT email, notify_rent FROM owners WHERE id=?", (h["owner_id"],)).fetchone()
+        if not owner or not owner["notify_rent"]:
+            continue
+        tenants  = conn.execute("SELECT id, name FROM tenants WHERE house_id=?", (h["id"],)).fetchall()
+        paid_ids = {p["tenant_id"] for p in conn.execute(
+            "SELECT tenant_id FROM rent_payments WHERE house_id=? AND month=? AND status='paid'",
+            (h["id"], month_str)
+        ).fetchall()}
+        late_names = [t["name"] for t in tenants if t["id"] not in paid_ids]
+        if late_names:
+            _safe_send(send_owner_late_rent_alert, owner["email"], h["name"], late_names)
+            sent += 1
+
+    conn.close()
+    print(f"[Scheduler] Late rent owner alerts: {sent}")
 
 
 def init_scheduler(app):
@@ -182,4 +205,5 @@ def init_scheduler(app):
     sched.add_job(_send_weekly_summaries,       "cron", day_of_week="sun", hour=20, minute=0, id="weekly_summary")
     sched.add_job(_cleanup_old_task_photos,     "cron", hour=3,  minute=0,  id="photo_cleanup")
     sched.add_job(_send_evening_push_reminders, "cron", hour=20, minute=0, id="evening_push")
+    sched.add_job(_notify_owners_late_rent,     "cron", hour=9,  minute=0, id="late_rent_owner_alert")
     return sched

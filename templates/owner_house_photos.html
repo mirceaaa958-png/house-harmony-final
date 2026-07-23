@@ -1,25 +1,26 @@
 {% extends "owner_base.html" %}
 {% import "_owner_house_macros.html" as hm %}
-{% block title %}Owner Console — {{ house.name }} — Poze{% endblock %}
+{% block title %}Owner Console — {{ house.name }} — Photos{% endblock %}
 
 {% block content %}
-{{ hm.house_subheader(house, house.id, 'photos', 'Poze') }}
+{{ hm.house_subheader(house, house.id, 'photos', 'Photos') }}
 
-<div class="sec-head"><span class="sec-title">Dovezi foto (ultimele 7 zile)</span></div>
+<div class="sec-head"><span class="sec-title">Photo evidence (last 7 days)</span></div>
 <div class="grid2" id="photosGrid">
-  <div class="muted" style="padding:16px;">Se încarcă…</div>
+  <div class="muted" style="padding:16px;">Loading…</div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+  const HID = {{ house.id }};
   async function loadPhotos(){
     const grid = document.getElementById('photosGrid');
-    const r = await fetch('/owner/photos');
+    const r = await fetch('/owner/house/' + HID + '/photos.json');
     const tenants = await r.json();
     const items = [];
     tenants.forEach(t => (t.photos || []).forEach(p => items.push({ name: t.name, photo: p })));
-    if(!items.length){ grid.innerHTML = '<div class="muted" style="padding:16px;">Nicio poză în ultimele 7 zile.</div>'; return; }
+    if(!items.length){ grid.innerHTML = '<div class="muted" style="padding:16px;">No photos in the last 7 days.</div>'; return; }
     grid.innerHTML = items.map((it, i) => `
       <div class="photo" style="background-image:url('/static/${it.photo.photo_path}');background-size:cover;background-position:center;cursor:pointer;" onclick="openPhotoLightbox(${i})">
         <span style="background:rgba(0,0,0,0.55);border-radius:6px;padding:2px 6px;">${it.name} · ${it.photo.due_date}</span>
@@ -30,7 +31,7 @@
   function openPhotoLightbox(i){
     const it = window._photoItems[i];
     const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;cursor:pointer;';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;cursor:pointer;';
     overlay.innerHTML = `
       <img src="/static/${it.photo.photo_path}" style="max-width:92vw;max-height:82vh;object-fit:contain;border-radius:8px;">
       <div style="color:#fff;font-size:14px;">${it.name} · ${it.photo.due_date}</div>

@@ -8,8 +8,8 @@
     <!-- HEADER -->
     <div style="padding:20px 0 20px;">
       
-      <div style="font-size:13px;color:#8E8E93;font-weight:500;margin-bottom:3px;">{{ t.profile_subtitle }}</div>
-      <div style="font-size:26px;font-weight:700;color:#1C1C1E;letter-spacing:-0.5px;">{{ me.name }}</div>
+      <div style="font-size:13px;color:#000000;font-weight:500;margin-bottom:3px;">{{ t.profile_subtitle }}</div>
+      <div style="font-size:26px;font-weight:700;color:#000000;letter-spacing:-0.5px;">{{ me.name }}</div>
     </div>
 
     <!-- XP CARD DARK -->
@@ -41,6 +41,28 @@
       </div>
     </div>
 
+    <!-- PERSONAL DETAILS -->
+    <div style="margin-bottom:14px;">
+      <div class="section-label" style="margin-bottom:10px;padding-left:4px;">Personal details</div>
+      <div class="card" style="padding:6px 0;overflow:hidden;">
+        {% set rows = [
+          ('ti-user',      'Full name',    me.name),
+          ('ti-mail',      'Email',        me.email),
+          ('ti-phone',     'Phone',        me.phone or '—'),
+          ('ti-home',      'House',        me.house_name),
+          ('ti-door',      'Room',         me.room_name or 'Not assigned'),
+          ('ti-calendar',  'Member since', me.joined_date),
+        ] %}
+        {% for icon, label, value in rows %}
+        <div style="display:flex;align-items:center;gap:14px;padding:13px 20px;{% if not loop.last %}border-bottom:0.5px solid var(--border-row);{% endif %}">
+          <i class="ti {{ icon }}" style="font-size:19px;color:var(--text-3);width:22px;text-align:center;flex-shrink:0;"></i>
+          <div style="font-size:13px;color:var(--text-2);flex-shrink:0;width:96px;">{{ label }}</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);flex:1;text-align:right;word-break:break-word;">{{ value }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
     <!-- TASK HISTORY -->
     <div style="margin-bottom:14px;">
       <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.profile_task_history }}</div>
@@ -48,11 +70,11 @@
         {% for task in tasks %}
         <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:{% if not loop.last %}0.5px solid #F2F2F7{% else %}none{% endif %};">
           <div style="width:36px;height:36px;border-radius:10px;background:{% if task.is_locked %}#E8F5E9{% else %}#F2F2F7{% endif %};display:flex;align-items:center;justify-content:center;">
-            <i class="ti {% if task.type == 'trash' %}ti-trash{% else %}ti-sparkles{% endif %}" style="font-size:17px;color:{% if task.is_locked %}#1B5E20{% else %}#8E8E93{% endif %};"></i>
+            <i class="ti {% if task.type == 'trash' %}ti-trash{% else %}ti-sparkles{% endif %}" style="font-size:17px;color:{% if task.is_locked %}#1B5E20{% else %}#000000{% endif %};"></i>
           </div>
           <div style="flex:1;">
-            <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ task.description }}</div>
-            <div style="font-size:12px;color:#8E8E93;margin-top:2px;">{{ task.due_date }}</div>
+            <div style="font-size:14px;font-weight:600;color:#000000;">{{ task.description }}</div>
+            <div style="font-size:12px;color:#000000;margin-top:2px;">{{ task.due_date }}</div>
           </div>
           {% if task.is_locked %}
           <span class="pill pill-green"><i class="ti ti-check" style="font-size:11px;"></i> {{ t.lbl_done }}</span>
@@ -61,7 +83,7 @@
           {% endif %}
         </div>
         {% else %}
-        <div style="padding:32px;text-align:center;color:#8E8E93;font-size:14px;">{{ t.profile_no_tasks }}</div>
+        <div style="padding:32px;text-align:center;color:#000000;font-size:14px;">{{ t.profile_no_tasks }}</div>
         {% endfor %}
       </div>
     </div>
@@ -71,26 +93,26 @@
       <div class="section-label" style="margin-bottom:10px;padding-left:4px;">{{ t.profile_gdpr }}</div>
       <div class="card" style="padding:6px 0;overflow:hidden;">
         <a href="/gdpr/export" style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:0.5px solid #F2F2F7;text-decoration:none;">
-          <i class="ti ti-download" style="font-size:20px;color:#1C1C1E;"></i>
+          <i class="ti ti-download" style="font-size:20px;color:#000000;"></i>
           <div style="flex:1;">
-            <div style="font-size:14px;font-weight:600;color:#1C1C1E;">{{ t.profile_export }}</div>
-            <div style="font-size:12px;color:#8E8E93;">{{ t.profile_export_desc }}</div>
+            <div style="font-size:14px;font-weight:600;color:#000000;">{{ t.profile_export }}</div>
+            <div style="font-size:12px;color:#000000;">{{ t.profile_export_desc }}</div>
           </div>
-          <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+          <i class="ti ti-chevron-right" style="font-size:16px;color:#000000;"></i>
         </a>
         <button onclick="deleteMyAccount()" style="width:100%;display:flex;align-items:center;gap:12px;padding:14px 20px;border:none;background:none;cursor:pointer;text-align:left;">
           <i class="ti ti-trash" style="font-size:20px;color:#FF3B30;"></i>
           <div style="flex:1;">
             <div style="font-size:14px;font-weight:600;color:#FF3B30;">{{ t.profile_delete }}</div>
-            <div style="font-size:12px;color:#8E8E93;">{{ t.profile_delete_desc }}</div>
+            <div style="font-size:12px;color:#000000;">{{ t.profile_delete_desc }}</div>
           </div>
-          <i class="ti ti-chevron-right" style="font-size:16px;color:#C7C7CC;"></i>
+          <i class="ti ti-chevron-right" style="font-size:16px;color:#000000;"></i>
         </button>
       </div>
     </div>
 
     <!-- LOGOUT -->
-    <a href="/logout" style="display:block;text-align:center;padding:16px;font-size:15px;font-weight:600;color:#8E8E93;text-decoration:none;margin-bottom:14px;">
+    <a href="/logout" style="display:block;text-align:center;padding:16px;font-size:15px;font-weight:600;color:#000000;text-decoration:none;margin-bottom:14px;">
       {{ t.nav_signout }}
     </a>
 

@@ -18,6 +18,7 @@ from extensions import (today_local, allowed_file, _safe_send, login_required,
 from scheduler.trash_rotation import get_trash_tenant, get_upcoming_trash
 from scheduler.cleaning_rotation import get_cleaning_assignments, get_week_number, get_cleaning_deadline
 from mailer_service.mailer import (send_bulk_complaint_email, send_rent_update_email,
+    send_owner_complaint_alert, send_owner_ticket_alert,
     send_task_reminder_email, send_task_missed_email,
     send_weekly_summary_email, send_xp_penalty_email, send_welcome_email)
 from mailer_service.invite_mailer import send_invite_email
@@ -59,6 +60,9 @@ def dashboard():
     deadline       = get_cleaning_deadline(today)
     days_until_sunday = (6 - today.weekday()) % 7
     cleaning_days_left = days_until_sunday if days_until_sunday else 7
+    # Next cleaning date (this week's deadline + 7 days) — shown as a real date, like trash duty
+    this_deadline_date = today + timedelta(days=cleaning_days_left)
+    next_clean_date    = (this_deadline_date + timedelta(days=7)).strftime("%a %d %b")
 
     trash_task = conn.execute("""
         SELECT * FROM tasks
@@ -95,6 +99,7 @@ def dashboard():
         week_num=week_num,
         deadline=deadline,
         cleaning_days_left=cleaning_days_left,
+        next_clean_date=next_clean_date,
         trash_task=dict(trash_task) if trash_task else None,
         clean_task=dict(clean_task) if clean_task else None,
         today=today,
@@ -193,13 +198,81 @@ def complaint_submit():
     conn.commit()
 
     tenants  = conn.execute("SELECT email FROM tenants WHERE house_id=?", (house_id,)).fetchall()
-    house    = conn.execute("SELECT name FROM houses WHERE id=?", (house_id,)).fetchone()
+    house    = conn.execute("SELECT name, owner_id FROM houses WHERE id=?", (house_id,)).fetchone()
+    owner    = conn.execute(
+        "SELECT email, notify_complaint FROM owners WHERE id=?", (house["owner_id"],)
+    ).fetchone() if house["owner_id"] else None
     conn.close()
 
     emails = [t["email"] for t in tenants]
     _safe_send(send_bulk_complaint_email, emails, house["name"])
+    if owner and owner["notify_complaint"]:
+        _safe_send(send_owner_complaint_alert, owner["email"], house["name"])
 
     return jsonify({"ok": True})
+
+
+def _period_bounds(period, today):
+    """Returns (start_iso, end_iso) for 'today' | 'week' | 'month', inclusive."""
+    if period == "today":
+        return today.isoformat(), today.isoformat()
+    if period == "month":
+        start = today.replace(day=1)
+        next_month = (start + timedelta(days=32)).replace(day=1)
+        end = next_month - timedelta(days=1)
+        return start.isoformat(), end.isoformat()
+    # default: week (Monday–Sunday)
+    start = today - timedelta(days=today.weekday())
+    end   = start + timedelta(days=6)
+    return start.isoformat(), end.isoformat()
+
+
+def _ranked_tenants_for_period(conn, house_id, tenant_id, period):
+    """Real ranking for a period: tasks actually completed/missed in that date range —
+    not a fake 'streak', an honest count of what happened in that window."""
+    start, end = _period_bounds(period, today_local())
+    rows = conn.execute(
+        "SELECT id, name, xp, on_vacation, vacation_until FROM tenants WHERE house_id=?",
+        (house_id,)
+    ).fetchall()
+
+    ranked = []
+    for t in rows:
+        completed = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE tenant_id=? AND is_locked=1 AND due_date BETWEEN ? AND ?",
+            (t["id"], start, end)
+        ).fetchone()[0]
+        missed = conn.execute(
+            "SELECT COUNT(*) FROM tasks WHERE tenant_id=? AND is_locked=0 AND xp_applied=1 AND due_date BETWEEN ? AND ?",
+            (t["id"], start, end)
+        ).fetchone()[0]
+        total = completed + missed
+        rate  = round(completed / total * 100) if total else 0
+        name_parts = t["name"].split()
+        initials = (name_parts[0][0] + (name_parts[1][0] if len(name_parts) > 1 else name_parts[0][-1])).upper()
+        vac_until = t["vacation_until"] or ""
+        on_vac = bool(t["on_vacation"]) and (not vac_until or vac_until >= today_local().isoformat())
+        ranked.append({
+            "id": t["id"], "name": t["name"], "initials": initials, "xp": t["xp"],
+            "completed": completed, "missed": missed, "total": total, "rate": rate,
+            "is_me": (t["id"] == tenant_id), "on_vacation": on_vac, "vacation_until": vac_until,
+        })
+
+    ranked.sort(key=lambda r: (-r["completed"], -r["rate"], -r["xp"]))
+    for i, r in enumerate(ranked):
+        r["rank"] = i + 1
+    return ranked
+
+
+@tenant_bp.route("/leaderboard/period/<period>")
+@login_required
+def leaderboard_period(period):
+    if period not in ("today", "week", "month"):
+        return jsonify({"ok": False, "error": "Invalid period"}), 400
+    conn = get_db()
+    ranked = _ranked_tenants_for_period(conn, session["house_id"], session["tenant_id"], period)
+    conn.close()
+    return jsonify({"ok": True, "tenants": ranked})
 
 
 @tenant_bp.route("/leaderboard")
@@ -208,6 +281,8 @@ def leaderboard():
     house_id  = session["house_id"]
     tenant_id = session["tenant_id"]
     conn      = get_db()
+
+    period_tenants = _ranked_tenants_for_period(conn, house_id, tenant_id, "week")
 
     tenants_raw = conn.execute(
         "SELECT id, name, xp, on_vacation, vacation_until FROM tenants WHERE house_id=? ORDER BY xp DESC",
@@ -292,12 +367,45 @@ def leaderboard():
 
     return render_template("leaderboard.html",
         tenants=tenants_list,
+        period_tenants=period_tenants,
         current_tenant_id=tenant_id,
         house_done=house_done,
         house_missed=house_total - house_done,
         house_complaints=house_complaints_open,
         activity=activity,
     )
+
+
+@tenant_bp.route("/contracts")
+@login_required
+def contracts_page():
+    """Read-only view of the tenant's own contract(s), exactly as the owner entered them
+    in the Owner Console (dates, rent, notes, uploaded PDF/image). Strictly informative."""
+    tenant_id = session["tenant_id"]
+    conn = get_db()
+    rows = [dict(c) for c in conn.execute(
+        "SELECT * FROM contracts WHERE tenant_id=? ORDER BY start_date DESC", (tenant_id,)
+    ).fetchall()]
+    house = conn.execute("SELECT name, address FROM houses WHERE id=?", (session["house_id"],)).fetchone()
+    conn.close()
+
+    today = today_local().isoformat()
+    soon  = (today_local() + timedelta(days=30)).isoformat()
+    for c in rows:
+        if not c["end_date"]:
+            c["status"] = "active"
+        elif c["end_date"] < today:
+            c["status"] = "expired"
+        elif c["end_date"] <= soon:
+            c["status"] = "expiring"
+        else:
+            c["status"] = "active"
+        c["is_pdf"] = bool(c.get("file_path")) and c["file_path"].lower().endswith(".pdf")
+
+    return render_template("contracts.html",
+        contracts=rows,
+        house_name=house["name"] if house else "",
+        house_address=(house["address"] if house else "") or "")
 
 
 @tenant_bp.route("/tickets")
@@ -330,7 +438,15 @@ def tickets_add():
         VALUES (?,?,?,?)
     """, (session["house_id"], session["tenant_id"], title, desc or None))
     conn.commit()
+
+    house = conn.execute("SELECT name, owner_id FROM houses WHERE id=?", (session["house_id"],)).fetchone()
+    owner = conn.execute(
+        "SELECT email, notify_maintenance FROM owners WHERE id=?", (house["owner_id"],)
+    ).fetchone() if house["owner_id"] else None
     conn.close()
+    if owner and owner["notify_maintenance"]:
+        _safe_send(send_owner_ticket_alert, owner["email"], house["name"], title)
+
     return jsonify({"ok": True})
 
 
@@ -387,10 +503,16 @@ def profile():
     tenant_id = session["tenant_id"]
     conn      = get_db()
     me        = dict(conn.execute("SELECT * FROM tenants WHERE id=?", (tenant_id,)).fetchone())
+    house     = conn.execute("SELECT name, address FROM houses WHERE id=?", (me["house_id"],)).fetchone()
+    room      = conn.execute("SELECT name FROM rooms WHERE id=?", (me["room_id"],)).fetchone() if me.get("room_id") else None
     tasks     = [dict(t) for t in conn.execute(
         "SELECT * FROM tasks WHERE tenant_id=? ORDER BY due_date DESC LIMIT 20", (tenant_id,)
     ).fetchall()]
     conn.close()
+    me["house_name"]  = house["name"] if house else "—"
+    me["house_address"] = (house["address"] if house else "") or ""
+    me["room_name"]   = room["name"] if room else None
+    me["joined_date"] = me["joined_at"][:10] if me.get("joined_at") else "—"
     return render_template("profile.html", me=me, tasks=tasks)
 
 

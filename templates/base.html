@@ -17,31 +17,34 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* ── CSS VARIABLES (light default) ── */
+    /* ── CSS VARIABLES (light default — premium, Airbnb/Notion inspired) ── */
     :root {
-      --bg:         #F2F2F7;
-      --bg-2:       #E8E8ED;
+      --bg:         #FAF9F7;
+      --bg-2:       #F2F0EB;
       --card:       #FFFFFF;
-      --card-2:     #F9F9F9;
-      --card-dark:  #1C1C1E;
-      --card-dark2: #2C2C2E;
-      --text:       #1C1C1E;
-      --text-2:     #636366;
-      --text-3:     #8E8E93;
-      --border:     #E5E5EA;
-      --border-sub: rgba(0,0,0,0.09);
-      --border-row: #F2F2F7;
-      --nav-bg:     rgba(255,255,255,0.94);
+      --card-2:     #F7F5F1;
+      --card-dark:  #18181B;
+      --card-dark2: #232326;
+      --text:       #000000;
+      --text-2:     #000000;
+      --text-3:     #000000;
+      --border:     #EAE7E0;
+      --border-sub: rgba(20,18,14,0.08);
+      --border-row: #F1EEE8;
+      --nav-bg:     rgba(250,249,247,0.92);
       --sidebar-bg: #FFFFFF;
-      --input-bg:   #FAFAFA;
+      --input-bg:   #F7F5F1;
       --input-focus:#FFFFFF;
-      --hover-bg:   #F5F5F7;
-      --pill-muted-bg: #F2F2F7;
-      --pill-muted-c:  #8E8E93;
+      --hover-bg:   #F2F0EA;
+      --pill-muted-bg: #F2F0EA;
+      --pill-muted-c:  #8A887F;
       --sheet-bg:   #FFFFFF;
-      --handle-bg:  #E5E5EA;
-      --shadow-card: 0 1px 8px rgba(0,0,0,0.07);
-      --shadow-dark: 0 4px 20px rgba(0,0,0,0.22);
+      --handle-bg:  #E5E2D9;
+      --shadow-card: 0 2px 18px rgba(30,26,15,0.06);
+      --shadow-dark: 0 10px 32px rgba(0,0,0,0.28);
+      --accent:     #6C5CE0;
+      --accent-weak: rgba(108,92,224,0.12);
+      --accent-2:   #E0685C;
       --nav-h: 75px;
       --pad-card: 22px;
       --pad-row: 13px 18px;
@@ -62,7 +65,7 @@
       --card-dark2: #3A3A3C;
       --text:       #FFFFFF;
       --text-2:     #FFFFFF;
-      --text-3:     rgba(255,255,255,0.85);
+      --text-3:     #FFFFFF;
       --border:     rgba(255,255,255,0.12);
       --border-sub: rgba(255,255,255,0.08);
       --border-row: rgba(255,255,255,0.07);
@@ -189,6 +192,9 @@
     html[data-theme="dark"] .card { color:var(--text); }
 
     /* Text colors — use only white or near-white on dark, black on light */
+    /* All body text is forced pure black (light) / pure white (dark) for maximum
+       readability — every text color in the tenant app resolves to one of these two. */
+    html[data-theme="dark"] [style*="color:#000000"]  { color:#FFFFFF !important; }
     html[data-theme="dark"] [style*="color:#1C1C1E"]  { color:#FFFFFF !important; }
     html[data-theme="dark"] [style*="color:#636366"]  { color:#FFFFFF !important; }
     html[data-theme="dark"] [style*="color:#8E8E93"]  { color:#FFFFFF !important; }
@@ -291,8 +297,8 @@
     html[data-theme="dark"] .rank-row:hover    { background:#2C2C2E; }
 
     /* Complaint photo zone: stays light with dark text (user choice) */
-    html[data-theme="dark"] .complaint-photo-zone   { background:#FAFAFA; border-color:#C7C7CC; }
-    html[data-theme="dark"] .complaint-photo-zone * { color:#1C1C1E !important; }
+    html[data-theme="dark"] .complaint-photo-zone   { background:#FAFAFA; border-color:#000000; }
+    html[data-theme="dark"] .complaint-photo-zone * { color:#000000 !important; }
 
     /* Dark-green badge text on translucent badges → readable green */
     html[data-theme="dark"] [style*="color:#1B5E20"] { color:#30D158 !important; }
@@ -334,6 +340,41 @@
     html[data-theme="dark"] .strength-bar          { background:rgba(255,255,255,0.12); }
     html[data-theme="dark"] .tenant-photo-card     { background:#2C2C2E; }
     html[data-theme="dark"] .amount-input          { background:#2C2C2E; color:#FFFFFF; }
+
+    /* ── LIGHT MODE: no pure-black hero cards — render .card-dark as light premium cards ──
+       (dashboard trash/cleaning, profile XP card, leaderboard podium/boost).
+       Kept as a scoped override so the interactive elements & their JS stay untouched. */
+    html:not([data-theme="dark"]) .card-dark {
+      background:var(--card); border:1px solid var(--border); box-shadow:var(--shadow-card); color:var(--text);
+    }
+    /* white / translucent-white TEXT -> dark + muted */
+    html:not([data-theme="dark"]) .card-dark [style*="color:white"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:#fff"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:#FFFFFF"] { color:var(--text) !important; }
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.3"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.35"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.4"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.45"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.5"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.7"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.75"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.82"],
+    html:not([data-theme="dark"]) .card-dark [style*="color:rgba(255,255,255,0.85"] { color:var(--text-2) !important; }
+    /* translucent-white BACKGROUNDS (stat boxes, avatars) -> light gray */
+    html:not([data-theme="dark"]) .card-dark [style*="background:rgba(255,255,255,0.07"],
+    html:not([data-theme="dark"]) .card-dark [style*="background:rgba(255,255,255,0.1"],
+    html:not([data-theme="dark"]) .card-dark [style*="background:rgba(255,255,255,0.15"] { background:var(--card-2) !important; }
+    /* translucent-white BORDERS -> light border */
+    html:not([data-theme="dark"]) .card-dark [style*="border:2px solid rgba(255,255,255"] { border-color:var(--border) !important; }
+    html:not([data-theme="dark"]) .card-dark [style*="border-bottom:0.5px solid rgba(255,255,255"] { border-bottom-color:var(--border-row) !important; }
+    html:not([data-theme="dark"]) .card-dark [style*="border-top:0.5px solid rgba(255,255,255"] { border-top-color:var(--border-row) !important; }
+    /* class-based bits inside the card */
+    html:not([data-theme="dark"]) .card-dark .pill-white { background:var(--card-2); color:var(--text-2); }
+    html:not([data-theme="dark"]) .card-dark .check-btn  { border-color:var(--border); background:var(--card-2); }
+    html:not([data-theme="dark"]) .card-dark .check-btn .check-icon { color:var(--text-3); }
+    html:not([data-theme="dark"]) .card-dark .check-btn:hover:not(.done):not(.not-mine) { border-color:var(--accent); background:var(--hover-bg); }
+    html:not([data-theme="dark"]) .card-dark .check-btn.done { border-color:#30D158; background:#30D158; }
+    html:not([data-theme="dark"]) .card-dark .check-btn.done .check-icon { color:#fff; }
 
     /* ── COMPACT overrides ── */
     html[data-compact="true"] .card { border-radius:var(--radius-card); }
@@ -394,7 +435,7 @@
     </div>
     <!-- Hamburger -->
     <button class="burger-btn" onclick="openSidebar()" aria-label="Open menu">
-      <i class="ti ti-menu-2" style="font-size:20px;color:#1C1C1E;"></i>
+      <i class="ti ti-menu-2" style="font-size:20px;color:#000000;"></i>
     </button>
   </div>
 </nav>
@@ -411,10 +452,10 @@
         <rect x="12" y="12" width="27" height="27" rx="8" fill="#30D158" opacity="0.85"/>
         <circle cx="34" cy="8" r="7" fill="#FF9F0A"/>
       </svg>
-      <span style="font-size:15px;font-weight:700;color:#1C1C1E;">House Harmony</span>
+      <span style="font-size:15px;font-weight:700;color:#000000;">House Harmony</span>
     </div>
     <button class="sidebar-close" onclick="closeSidebar()">
-      <i class="ti ti-x" style="font-size:18px;color:#636366;"></i>
+      <i class="ti ti-x" style="font-size:18px;color:#000000;"></i>
     </button>
   </div>
 
@@ -438,6 +479,9 @@
       </a>
       <a href="/tickets" class="sidebar-link" data-path="/tickets">
         <i class="ti ti-tool"></i><span>Maintenance</span>
+      </a>
+      <a href="/contracts" class="sidebar-link" data-path="/contracts">
+        <i class="ti ti-file-text"></i><span>Contracts</span>
       </a>
       <a href="/profile" class="sidebar-link" data-path="/profile">
         <i class="ti ti-user-circle"></i><span>{{ t.nav_profile }}</span>
@@ -479,11 +523,11 @@
     {% if nav_house_name %}
     <div style="padding:6px 12px 6px;">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
-        <i class="ti ti-building" style="font-size:13px;color:#C7C7CC;"></i>
-        <span style="font-size:12px;font-weight:600;color:#8E8E93;">{{ nav_house_name }}</span>
+        <i class="ti ti-building" style="font-size:13px;color:#000000;"></i>
+        <span style="font-size:12px;font-weight:600;color:#000000;">{{ nav_house_name }}</span>
       </div>
       {% if nav_joined_at %}
-      <div style="font-size:11px;color:#C7C7CC;padding-left:21px;">{{ t.nav_member_since }} {{ nav_joined_at }}</div>
+      <div style="font-size:11px;color:#000000;padding-left:21px;">{{ t.nav_member_since }} {{ nav_joined_at }}</div>
       {% endif %}
     </div>
     <div class="sidebar-divider" style="margin:4px 10px 4px;"></div>

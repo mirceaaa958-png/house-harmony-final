@@ -1,0 +1,65 @@
+{% extends "owner_base.html" %}
+{% block title %}Owner — Announcements{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Announcements</h1>
+  <p>Send an instant push notification to every tenant in a house (e.g. "A technician is coming tomorrow to fix the boiler").</p>
+</div>
+
+{% if not houses %}
+<div class="muted" style="padding:24px;">No houses yet — add one from the sidebar.</div>
+{% else %}
+<div class="row-card" style="max-width:520px;padding:20px;">
+  <div class="field" style="margin-bottom:14px;">
+    <label style="display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px;">House</label>
+    <select class="inp" id="annHouse" style="width:100%;">
+      {% for h in houses %}<option value="{{ h.id }}">{{ h.name }} ({{ h.tenants }} tenants)</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field" style="margin-bottom:14px;">
+    <label style="display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px;">Title</label>
+    <input class="inp" id="annTitle" placeholder="e.g. Technician visit tomorrow" style="width:100%;" maxlength="60">
+  </div>
+  <div class="field" style="margin-bottom:14px;">
+    <label style="display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:6px;">Message</label>
+    <textarea class="inp" id="annMessage" rows="3" style="width:100%;resize:vertical;font-family:inherit;" maxlength="300" placeholder="e.g. A technician will come tomorrow between 10am-12pm to fix the boiler."></textarea>
+  </div>
+  <div class="hh-modal-err" id="annErr" style="margin-bottom:10px;"></div>
+  <button class="btn btn-primary" id="annSubmit" onclick="sendAnnouncement()"><i class="ti ti-send"></i> Send notification</button>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function sendAnnouncement(){
+    const errEl = document.getElementById('annErr');
+    errEl.style.display = 'none';
+    const houseId = parseInt(document.getElementById('annHouse').value);
+    const title = document.getElementById('annTitle').value.trim();
+    const message = document.getElementById('annMessage').value.trim();
+    if(!title || !message){
+      errEl.textContent = 'Title and message are required.';
+      errEl.style.display = 'block';
+      return;
+    }
+    const btn = document.getElementById('annSubmit');
+    btn.disabled = true;
+    const r = await fetch('/owner/announcements/send', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ house_id: houseId, title, message })
+    });
+    const d = await r.json();
+    btn.disabled = false;
+    if(d.ok){
+      alert('Notification sent to ' + d.sent + ' tenant(s).');
+      document.getElementById('annTitle').value = '';
+      document.getElementById('annMessage').value = '';
+    } else {
+      errEl.textContent = d.error || 'Error sending notification.';
+      errEl.style.display = 'block';
+    }
+  }
+</script>
+{% endblock %}
